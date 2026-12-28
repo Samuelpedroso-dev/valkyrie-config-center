@@ -9,16 +9,16 @@ def le(p):
     if im is None:
         d=os.path.dirname(p); L=sorted(os.listdir(d)); k=int(os.path.basename(p)[:4]); im=cv2.imread(d+'/'+min(L,key=lambda x:abs(int(x[:4])-k)),cv2.IMREAD_UNCHANGED)
     im=im[...,:3]; return im.astype('f4')/(65535. if im.dtype==np.uint16 else 255.)
-def suave(x):
-    h,w=x.shape[:2]; lin=x**2.2; s=cv2.resize(lin,(w//4,h//4),interpolation=cv2.INTER_AREA); l=s.max(2,keepdims=True); hi=s*np.clip((l-.6)/.35,0,1); hot=s*np.clip((l-.9)/.08,0,1)
-    lin+=cv2.resize(cv2.GaussianBlur(hi,(0,0),4)*.10+cv2.GaussianBlur(hi,(0,0),20)*.08+cv2.GaussianBlur(hot,(0,0),sigmaX=40,sigmaY=.8)*np.float32([1.3,.85,.5])*.9,(w,h)); x=np.clip(lin,0,1)**(1/2.2)
-    B,g,R=x[...,0],x[...,1],x[...,2]; red=np.clip((R-g-.10)/.18,0,1); B=B-np.clip(B-g*.62,0,1)*red*.55; x=np.stack([B,g,R],2); y=x.mean(2,keepdims=True); x=np.clip(y+(x-y)*1.10,0,1); x=x*x*(3-2*x)*.32+x*.68
+def suave(x,q=1.):
+    h,w=x.shape[:2]; lin=x**2.2; lm=lin.max(2,keepdims=True); lin=lin*(1-.42*q*np.clip((cv2.GaussianBlur(lm,(0,0),18)[...,None]-.30)/.5,0,1))*.94; s=cv2.resize(lin,(w//4,h//4),interpolation=cv2.INTER_AREA); l=s.max(2,keepdims=True); hi=s*np.clip((l-.6)/.35,0,1); hot=s*np.clip((l-.9)/.08,0,1)
+    lin+=cv2.resize(cv2.GaussianBlur(hi,(0,0),4)*.09+cv2.GaussianBlur(hi,(0,0),20)*(.05+.05*(1-q))+cv2.GaussianBlur(hot,(0,0),sigmaX=40,sigmaY=.8)*np.float32([1.3,.85,.5])*.9,(w,h)); x=np.clip(lin,0,1)**(1/2.2)
+    B,g,R=x[...,0],x[...,1],x[...,2]; red=np.clip((R-g-.035-.05*(1-q))/.16,0,1); B=B-np.clip(B-g*.62,0,1)*red*.62; g=g*(1-.10*red); x=np.stack([B,g,R],2); y=x.mean(2,keepdims=True); x=np.clip(y+(x-y)*1.10,0,1); x=x*x*(3-2*x)*.32+x*.68
     return x
 def grava(p,x,q): cv2.imwrite(p,(np.clip(x,0,1)*255+.5).astype('u1'),[cv2.IMWRITE_WEBP_QUALITY,q])
 def seq(a):
     tipo,i,c=a
     if tipo=='passeio':
-        x=le(f'{Q}passeio/{i:04d}.png'); x=cv2.resize(x,(1600,670),interpolation=cv2.INTER_AREA) if x.shape[1]!=1600 else x; x=suave(x); grava(f'{M}passeio/g/{i:03d}.webp',x,74); grava(f'{M}passeio/p/{i:03d}.webp',x[:,360:1240],66)
+        x=le(f'{Q}passeio/{i:04d}.png'); x=cv2.resize(x,(1600,670),interpolation=cv2.INTER_AREA) if x.shape[1]!=1600 else x; x=suave(x,.30); grava(f'{M}passeio/g/{i:03d}.webp',x,74); grava(f'{M}passeio/p/{i:03d}.webp',x[:,360:1240],66)
     else:
         x=le(f'{Q}giro{c}/{i:04d}.png'); x=cv2.resize(x,(1600,900)) if x.shape[1]!=1600 else x; x=suave(x); grava(f'{M}giro/{c}/g{i:03d}.webp',x,72); grava(f'{M}giro/{c}/p{i:03d}.webp',cv2.resize(x,(960,540),interpolation=cv2.INTER_AREA),68)
 def plano(a):
