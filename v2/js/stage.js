@@ -82,7 +82,7 @@ export async function createStage(canvas, titles, onProgress) {
     const asp = size.w / size.h, n = narrowOf();
     for (const it of T3.items) { const K = n > .5 && it.camN || it.cam, d = camDist(K), T = Math.tan(fovOf(K) * D / 2), y = (K.yaw + (it.turn || 0) * (1 - n)) * D, back = it.back, full = 2 * (d + back) * T * asp * lerp(it.frac, it.camN ? .78 : .92, n); it.m.scale.set(full, full * lerp(1, it.tall || 1, 1), 1); it.m.position.set(K.tx - Math.sin(y) * back + Math.cos(y) * (it.dx || 0) * full, it.y || 0, K.tz - Math.cos(y) * back - Math.sin(y) * (it.dx || 0) * full); it.m.rotation.y = y; }
   }
-  let phase = 0, roll = 0, t = 0, slow = 0, fast = 0, fno = 0;
+  let phase = 0, roll = 0, t = 0, fno = 0, avg = .02, since = 0, trial = null, hold = 0;
   const qO = new THREE.Quaternion(), qI = new THREE.Quaternion(), tgt = new THREE.Vector3(), v = new THREE.Vector3(), M = new THREE.Matrix4().makeScale(1, -1, 1), Fx = new THREE.Matrix4().makeScale(-1, 1, 1);
   function apply(dt) {
     t += dt; U.uTime.value = t; phase += dt * S.speed * 46; roll += dt * (S.spin * 6 + S.speed * 60); const ph = phase % 600; U.uPhase.value = ph; U.uTunnel.value = S.tun * 7.5;
@@ -114,7 +114,8 @@ export async function createStage(canvas, titles, onProgress) {
     if (floor.mesh.visible && S.refl > .02 && (!weak || fno % 2 || force2)) { // câmera espelhada sob o chão
       mirror.projectionMatrix.copy(camera.projectionMatrix); mirror.projectionMatrix.elements[8] *= -1; mirror.projectionMatrixInverse.copy(mirror.projectionMatrix).invert();
       mirror.matrixWorld.copy(M).multiply(camera.matrixWorld).multiply(Fx); mirror.matrixWorldInverse.copy(mirror.matrixWorld).invert(); mirror.near = camera.near; mirror.far = camera.far;
-      floor.mesh.visible = false; renderer.setRenderTarget(refl); renderer.clear(); renderer.render(scene, mirror); floor.mesh.visible = true;
+      const skip = S.ex < .01 && S.doorA < .01 && user.doors < .01 ? ['cabin', 'seat', 'steering', 'engine'] : []; for (const k of skip) parts[k].visible = false; // o chão não enxerga o que está dentro do carro
+      floor.mesh.visible = false; renderer.setRenderTarget(refl); renderer.clear(); renderer.render(scene, mirror); floor.mesh.visible = true; for (const k of skip) parts[k].visible = true;
     }
     renderer.setRenderTarget(post.main); renderer.clear(); renderer.render(scene, camera); post.render(t, camera.near, camera.far); renderer.setRenderTarget(null);
   }
@@ -122,8 +123,11 @@ export async function createStage(canvas, titles, onProgress) {
   function frame(dt, force) {
     force2 = !!force; if (S.fade >= .999 && !force) { t += dt; } apply(dt); draw();
     if (force) return true;
-    if (dt > .031) { slow++; fast = 0; } else { fast++; slow = Math.max(0, slow - .4); }
-    if (slow > 26 && dpr > .6) { dpr = Math.max(.6, dpr * .9); slow = 0; resize(); } else if (fast > 900 && dpr < dprMax) { dpr = Math.min(dprMax, dpr * 1.08); fast = 0; resize(); }
+    // resolução adaptativa. Se baixar não acelerar, a causa é outra e a nitidez volta
+    avg += (dt - avg) * .04; since++;
+    if (trial && since > 110) { if (avg > trial.avg * .9) { dpr = trial.dpr; hold = 1500; resize(); } trial = null; since = 0; }
+    else if (hold > 0) hold--; else if (!trial && since > 70 && avg > .0275 && dpr > .74) { trial = { avg, dpr }; dpr = Math.max(.74, dpr * .84); since = 0; resize(); }
+    else if (!trial && since > 700 && avg < .0185 && dpr < dprMax) { dpr = Math.min(dprMax, dpr * 1.1); since = 0; resize(); }
     return true;
   }
   const doSize = () => { resize(); placeTitles(); }; doSize(); renderer.compile(scene, camera); onProgress(1);

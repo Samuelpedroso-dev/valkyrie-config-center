@@ -9,7 +9,7 @@ export const SUN = new THREE.Vector3(Math.sin(-2.36), .043, Math.cos(-2.36)).nor
 
 // Céu desenhado uma vez numa textura panorâmica, depois serve de fundo e de luz
 export function bakeSky(renderer) {
-  const rt = new THREE.WebGLRenderTarget(3072, 1536, { type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping });
+  const rt = new THREE.WebGLRenderTarget(4096, 2048, { type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping });
   const m = new THREE.ShaderMaterial({ uniforms: { sun: { value: SUN } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: NOISE + `varying vec2 u;uniform vec3 sun;
     vec3 sky(vec3 d){float y=max(d.y,0.),c=max(dot(normalize(d.xz),normalize(sun.xz)),-1.)*.5+.5,s=max(dot(d,sun),0.);float n=pow(c,3.);
       vec3 hz=mix(vec3(.30,.235,.30),vec3(1.25,.50,.20),n);vec3 mid=mix(vec3(.13,.145,.25),vec3(.50,.30,.32),n);vec3 up=vec3(.022,.042,.105);
@@ -22,7 +22,7 @@ export function bakeSky(renderer) {
       float f=fbm(w*.7+fbm(w*.35)*1.3),dn=smoothstep(.46,.8,f)*smoothstep(.02,.11,e.y)*(1.-smoothstep(.55,.95,e.y)*.7);
       float n=pow(max(dot(normalize(d.xz),normalize(sun.xz)),-1.)*.5+.5,2.2);
       vec3 cl=mix(vec3(.17,.13,.2),vec3(1.9,.72,.34),n*(1.-smoothstep(.0,.6,e.y)*.65));cl*=.55+.9*smoothstep(.75,.45,f);c=mix(c,cl,dn*.82);
-      c+=vec3(90.,50.,20.)*smoothstep(.99982,.99993,s)*(1.-dn*.6);
+      c+=vec3(90.,50.,20.)*smoothstep(.99970,.99995,s)*(1.-dn*.6);
       float a=ph*3.;float ridge=.012+.05*fbm(vec2(a*1.7+9.,1.))*fbm(vec2(a*.6+2.,7.))*1.9;float r2=.006+.03*fbm(vec2(a*2.6+31.,3.));
       vec3 far_=mix(c,mix(vec3(.12,.1,.17),vec3(.62,.27,.18),n),.75);c=mix(c,far_,smoothstep(.0015,-.0015,e.y-ridge));c=mix(c,far_*.62,smoothstep(.0012,-.0012,e.y-r2));
       if(d.y<0.)c*=.55;
