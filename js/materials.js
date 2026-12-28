@@ -18,7 +18,7 @@ export const U = {
   uStrips: { value: [new THREE.Vector4(-1.5, 0, .42, 3.4), new THREE.Vector4(1.5, 0, .42, 3.4), new THREE.Vector4(0, 0, .12, 3.8), new THREE.Vector4(0, 5.2, 2.2, .35)] },
   uStripC: { value: [new THREE.Vector4(1, 1, 1, 0), new THREE.Vector4(1, 1, 1, 0), new THREE.Vector4(1, 1, 1, 0), new THREE.Vector4(1, 1, 1, 0)] },
   uSide: { value: new THREE.Vector4(1.9, .32, 4.4, 0) }, // altura, meia altura, meio comprimento, força
-  uTunnel: { value: 0 }, uPhase: { value: 0 }, uTunnelC: { value: col('#ffffff') },
+  uTunnel: { value: 0 }, uPhase: { value: 0 }, uTunnelC: { value: col('#ffd9b0') },
 };
 
 const COMMON = /* glsl */`
@@ -39,16 +39,16 @@ vec3 studio(vec3 p,vec3 d,float r){
       c+=uStripC[i].rgb*uStripC[i].a*box1(q.x,s)*box1(q.y,s);
     }
     if(uTunnel>0.){
-      float z=abs(fract((h.y+uPhase)/3.4)-.5)*3.4;
-      c+=uTunnelC*uTunnel*box1(z-.34,s)*box1(abs(h.x)-6.5,s);
+      vec2 k=p.xz+d.xz*((4.62-p.y)/d.y);float z=abs(fract((k.y+uPhase)/6.)-.5)*6.;
+      c+=uTunnelC*uTunnel*(box1(z-1.5,s)*box1(abs(abs(k.x)-1.7)-.17,s)+.012);
     }
     c*=smoothstep(.015,.16,d.y);
   }
   if(uSide.w>0.&&abs(d.x)>.05){
     float t=(sign(d.x)*5.-p.x)/d.x; vec3 q=p+d*t;
     c+=vec3(uSide.w)*box1(abs(q.y-uSide.x)-uSide.y,s)*box1(abs(q.z)-uSide.z,s*2.);
-    if(uTunnel>0.){float z=abs(fract((q.z+uPhase)/3.4)-.5)*3.4;c+=uTunnelC*uTunnel*.45*box1(z-.3,s)*box1(abs(q.y-1.7)-1.15,s*1.5);}
   }
+  if(uTunnel>0.&&abs(d.x)>.02){float t=(sign(d.x)*5.9-p.x)/d.x;float y=p.y+d.y*t;c+=vec3(1.,.16,.04)*uTunnel*.28*box1(abs(y-1.62)-.07,s);c+=uTunnelC*uTunnel*.010*box1(abs(y-3.)-1.3,s*3.);}
   return c;
 }
 `;
@@ -112,7 +112,7 @@ const MAPS = `#include <lights_fragment_maps>
 const EMIS = kind => `#include <emissivemap_fragment>
 ${kind === 'paint' ? `
 totalEmissiveRadiance+=(uPaintB*2.+.25)*exp(-abs(eS)*42.)*uSweepOn*max(mP,mA*.6);
-totalEmissiveRadiance+=vec3(3.2,.62,.08)*uHeat*uHeat*mCu*(.6+.4*sin(vCP.z*9.+uTime*3.));` : ''}
+totalEmissiveRadiance+=mix(vec3(1.1,.10,.01),vec3(2.6,.75,.12),smoothstep(-1.1,-1.75,vCP.z)*uHeat)*uHeat*uHeat*mCu*(.75+.25*sin(vCP.z*9.+uTime*3.));` : ''}
 ${kind === 'front' ? 'totalEmissiveRadiance+=vec3(1.,.97,.92)*uHead*7.*step(1.,vCP.z)*smoothstep(.5,.85,dot(tb,vec3(.333)));' : ''}
 ${kind === 'rear' ? 'totalEmissiveRadiance*=uTail*step(vCP.z,-1.);' : ''}
 ${kind === 'screen' ? 'totalEmissiveRadiance*=1.6;' : ''}`;

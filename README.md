@@ -1,33 +1,47 @@
-# Valkyrie Config Center
+# Valkyrie
 
-Configurador 3D do Aston Martin Valkyrie que roda no navegador. A rolagem conduz o carro por seis cenas, do estúdio branco até 402 km/h.
+Um curta em 3D conduzido pela rolagem. O Aston Martin Valkyrie sai de um estúdio escuro, atravessa um túnel a 402 km/h e chega ao amanhecer num salar espelhado. Tudo é desenhado ao vivo no navegador.
 
-**[Abrir o site](https://samuelpedroso-dev.github.io/valkyrie-config-center/)**
+**[Assistir ao filme](https://samuelpedroso-dev.github.io/valkyrie-config-center/)**
 
-![Cena inicial do configurador](docs/inicio.jpg)
+![Aurora](docs/aurora.jpg)
 
-## O que dá para fazer
+## Versões
 
-1. Girar o carro e explorar cinco pontos de vista com rótulos presos ao modelo
-2. Ver o ar contornar a lataria, com linhas calculadas a partir da altura real da carroceria
-3. Desmontar o carro no ar e acelerar o V12, com som sintetizado no próprio navegador
-4. Abrir as portas e entrar no cockpit
-5. Acompanhar a corrida até a velocidade máxima estimada
-6. Montar a sua versão com pintura, acabamento, detalhes, pinças, faróis e modo noite
+| Versão | O que é | Site | Código |
+|---|---|---|---|
+| v2 | O filme | [Abrir](https://samuelpedroso-dev.github.io/valkyrie-config-center/) | raiz do repositório |
+| v1 | O configurador | [Abrir](https://samuelpedroso-dev.github.io/valkyrie-config-center/v1/) | pasta [v1](v1) |
 
-| Engenharia | Cockpit |
+## O filme
+
+São sete atos e um ateliê, com cortes secos entre os planos. Role no seu ritmo ou aperte Assistir e o filme roda sozinho, com trilha.
+
+![Abertura](docs/abertura.jpg)
+
+| Ar | Coração |
 |---|---|
-| ![Vista explodida](docs/engenharia.jpg) | ![Cockpit](docs/cockpit.jpg) |
+| ![Ar](docs/ar.jpg) | ![Coração](docs/coracao.jpg) |
 
-![Cena de velocidade](docs/velocidade.jpg)
+| Dentro | Fuga |
+|---|---|
+| ![Dentro](docs/dentro.jpg) | ![Fuga](docs/fuga.jpg) |
 
 ## Como foi feito
 
-O modelo original tinha 234 MB. Ele foi refeito em 30 peças animáveis, na escala real, e comprimido para 8 MB.
+**Letreiros no cenário.** O título de cada ato é um objeto dentro da cena. O carro passa na frente e o chão molhado reflete as letras.
 
-A pintura, a fibra de carbono e os painéis de luz são shaders escritos para este projeto. Os reflexos têm paralaxe correta e deslizam pela lataria como num estúdio de verdade, sem depender de pós processamento.
+**Lente.** Profundidade de campo, brilho anamórfico, aberração, arrasto de velocidade, granulação e correção de cor, em um processo escrito para placas integradas.
 
-O site mede a placa de vídeo em tempo real e ajusta a resolução. Num notebook com Intel UHD ele rodou entre 43 e 51 quadros por segundo, e o quadro parado sempre sai em resolução cheia.
+**Luz.** Os painéis do estúdio e as luminárias do túnel são calculados no shader com paralaxe correta, então o reflexo corre pela lataria como numa filmagem.
+
+**Céu.** O amanhecer é gerado uma vez em uma textura panorâmica que serve de fundo, de reflexo e de iluminação.
+
+**Vento.** As linhas de ar seguem o mapa de altura real da carroceria.
+
+**Som.** Trilha, impactos e o V12 são sintetizados com Web Audio. Não existe arquivo de áudio no projeto.
+
+**Modelo.** O arquivo original de 234 MB virou 30 peças animáveis em 8 MB.
 
 Feito com three.js, GSAP e Lenis, em JavaScript puro e sem etapa de build.
 
@@ -41,6 +55,6 @@ npx serve
 
 Modelo 3D de [chiwei](https://sketchfab.com/3d-models/aston-martin-valkyrie-1ffd7998ae1f4b8ba5a74d8a74b598e2), a partir do original da Casacade Models, sob CC BY 4.0. A lista completa está em [CREDITOS.md](CREDITOS.md).
 
-Projeto conceitual de fã, sem vínculo com a Aston Martin.
+Projeto conceitual de fã, sem vínculo com a Aston Martin. A velocidade máxima é uma estimativa.
 
 Criado por [Samuel Pedroso](https://linkedin.com/in/samuelpedroso).

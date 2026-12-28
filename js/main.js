@@ -1,230 +1,127 @@
-// Roteiro, interface e interação.
+// Montagem do filme: planos, cortes, interface, som e ateliê.
 import gsap from 'gsap';
-import { SplitText } from 'gsap/SplitText';
 import Lenis from 'lenis';
 import * as THREE from 'three';
-import { createStage, S, user } from './stage.js';
+import { createStage, BASE, S, user } from './stage.js';
 import { U } from './materials.js';
-import { createEngine } from './audio.js';
+import { createScore } from './score.js';
 
-gsap.registerPlugin(SplitText);
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, fine = matchMedia('(hover:hover) and (pointer:fine)').matches;
-const clamp = gsap.utils.clamp, lerp = (a, b, t) => a + (b - a) * t, fmt = n => Math.round(n).toLocaleString('pt-BR');
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, test = new URLSearchParams(location.search).has('teste');
+const cl = gsap.utils.clamp, lerp = (a, b, t) => a + (b - a) * t, ez = t => t * t * (3 - 2 * t), at = (a, b, t) => ez(cl(0, 1, (t - a) / (b - a))), fmt = n => Math.round(n).toLocaleString('pt-BR');
 
-/* ---------- Dados ---------- */
-const PAINTS = [['Obsidiana', '#08090b', .5, .28], ['Verde Podium', '#0c4a3a', .72, .3], ['Prata Lunar', '#b9bcc0', .85, .32], ['Lima Ácida', '#a4cf12', .3, .3], ['Vinho Noturno', '#3a0a12', .7, .28], ['Azul Abissal', '#0a2c6b', .78, .28], ['Laranja Sinal', '#e8480c', .35, .3], ['Branco Gelo', '#eceef0', .1, .34]];
-const ACCENTS = [['Grafite', '#17191c'], ['Lima', '#b4dc1c'], ['Vermelho', '#d41a12'], ['Ouro', '#b98a35'], ['Branco', '#eceef0']];
-const CALIPERS = [['Lima', '#c4e538'], ['Vermelho', '#d8170f'], ['Ouro', '#c79a3e'], ['Preto', '#1a1b1e']];
-const FINISH = { Metálico: null, Sólido: [0, .42, 1], Acetinado: [.55, .42, .06] };
-const TABS = {
-  Desempenho: { pose: {}, spots: [
-    { p: [-.5, .84, -2.05], o: [34, -76], t: 'Asa traseira ativa', d: 'Ajusta o ângulo acima de 220 km/h' }, { p: [-.1, 1.06, .1], o: [30, -92], t: 'Monocoque de carbono', d: 'Leve, rígido e feito para dois' },
-    { p: [-.97, .37, -1.45], o: [-216, 10], t: 'V12 híbrido', d: '1.160 bhp combinados' }, { p: [-.95, .2, .1], o: [-40, 34], t: 'Túneis Venturi', d: 'O ar acelera por baixo do carro' }, { p: [-.97, .37, 1.31], o: [40, 4], t: 'Freios de cerâmica', d: 'Discos dianteiros de 420 mm' }] },
-  Design: { pose: { yaw: 36, pitch: 7, w: -.7, ty: .02 }, spots: [
-    { p: [0, .98, .62], o: [-90, -110], t: 'Cabine em gota', d: 'O menor volume que cabe duas pessoas' }, { p: [-.72, .62, 1.86], o: [70, -64], t: 'Faróis expostos', d: 'Mecânica à mostra atrás da lente' }, { p: [-.75, .62, -1.0], o: [-190, -84], t: 'Cintura vazada', d: 'O ar passa por dentro da lataria' }] },
-  Segurança: { pose: { yaw: -40, pitch: 6, w: -.5 }, spots: [
-    { p: [0, .95, -.95], o: [40, -96], t: 'Luz de freio elevada', d: 'Visível acima do motor' }, { p: [-.97, .37, -1.45], o: [40, 30], t: 'Discos traseiros', d: 'Carbono cerâmica com 385 mm' }, { p: [-.9, .55, .6], o: [70, -40], t: 'Controle Bosch', d: 'Tração e estabilidade eletrônicas' }] },
-  Luxo: { pose: { yaw: 34, pitch: 12, w: 1.3, ty: .34, sy: -.02, door: 1 }, spots: [
-    { p: [-.55, 1.62, .2], o: [-210, -20], t: 'Portas asa de gaivota', d: 'Abrem junto com o teto' }, { p: [-.24, .72, .1], o: [-210, 40], t: 'Bancos moldados', d: 'Formados na própria estrutura' }] },
-  Multimídia: { pose: { yaw: 50, pitch: 27, w: .2, ty: .36, tz: .2, sy: -.055, door: 1 }, spots: [
-    { p: [.23, .68, .56], o: [70, -80], t: 'Tela no volante', d: 'Faz o papel do painel' }, { p: [-.46, .7, .72], o: [-220, 10], t: 'Câmera lateral', d: 'Tela no lugar do retrovisor' }] },
-};
-const I = { seat: 'M7 4v9h8l2 7M7 13l-1 7M11 4H7', eng: 'M5 10h3l2-3h5v3h3l2 2v5h-3l-2 2H9l-2-3H5z', pow: 'M13 3 5 13.5h6L10.5 21 19 10h-6.5z', gear: 'M6 5v14M12 5v14M18 5v7H6', time: 'M12 8v5l3 2M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM10 2h4', top: 'M4 17a8 8 0 1 1 16 0M12 17l4-6', wt: 'M5 20h14l-2-11H7zM12 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z' };
-const FEATS = [['Lugares', 'seat', 2, '', 'pessoas', 3], ['Motor', 'eng', 6.5, '', 'litros, V12', 2], ['Potência', 'pow', 1160, '', 'bhp', 2], ['Câmbio', 'gear', 7, '', 'marchas', 4], ['0 a 97 km/h', 'time', 3, 'menos de ', 's', 4], ['Máxima estimada', 'top', 402, '', 'km/h', 4], ['Giro máximo', 'wt', 11100, '', 'rpm', 2]];
-
-/* ---------- Roteiro: tempo em telas roladas ---------- */
-const base = { ...S };
-const HERO = { yaw: -90, pitch: 3.2, w: 6.75, h: 2.5, fit: 1, fov: 22, tx: 0, ty: .5, tz: 0, sx: .02, sy: -.05, roll: 0, ex: 0, exWheel: 0, up: 0, doorA: 0, doorB: 0, spin: 0, steer: 0, head: 0, tail: 0, env: .9, key: 1.2, l0: 3, l1: 2, l2: 1.4, l3: 1.4, lx: 0, side: 1.5, sideY: 1.25, tunnel: 0, speed: 0, flow: 0, streak: 0, refl: .13, shadow: .82, dark: 0, shake: 0, glass: .62 };
-const KEYS = [
-  [0, HERO], [.55, {}],
-  [1.5, { yaw: -62, pitch: 7, w: 7.9, dark: 1, env: .34, key: 0, l0: 4, l1: 2.6, l2: 0, l3: 1.2, side: .9, refl: .32, shadow: 0, spin: .5, sx: -.01, sy: -.12, flow: 0 }],
-  [2.1, { flow: 1, spin: 1 }],
-  [3.0, { yaw: -128, pitch: 13, w: 7.6, lx: 1.2 }],
-  [3.9, { yaw: -140, pitch: 12, flow: 0, spin: 0, dark: 0, env: 1, key: 1.6, l0: 3.2, l1: 2.6, l2: 1.4, l3: 1.4, side: 1.4, refl: .1, shadow: .8, w: 7.6, h: 3.1, ty: .85, lx: 0, sx: .1, sy: .02 }],
-  [4.6, { ex: 1, exWheel: 1, yaw: -148, pitch: 11, w: 8.6, h: 3.5, ty: 1.12, sx: .13 }],
-  [5.3, { yaw: -166 }],
-  [6.1, { yaw: -204, pitch: 26, w: 5.9, h: 2.4, ty: .62, tz: -1.0, up: 1, env: 1.5, key: 2.4, sx: .045, sy: -.05 }],
-  [6.9, { yaw: -216 }],
-  [7.8, { ex: 0, exWheel: 0, up: 0, yaw: -318, pitch: 13, w: 6.2, h: 2.7, ty: .82, tz: 0, dark: 1, env: .62, key: .5, l0: 5, l1: 5, l2: 3, l3: 2, side: 1.6, refl: .3, shadow: 0, doorA: 0, doorB: 0, sx: .13 }],
-  [8.3, { doorA: 1, doorB: 1, yaw: -324, ty: .95 }],
-  [9.1, { fit: 0, dist: .98, fov: 58, yaw: -180, pitch: 17, tx: .2, ty: .62, tz: .98, sx: .04, sy: 0, env: 1.25, key: 1, l0: 1.6, l1: 1.6, l2: .5, glass: .2, h: 1.2 }],
-  [9.9, { yaw: -172, pitch: 14, dist: .9 }],
-  [10.7, { fit: 1, dist: 3, fov: 30, yaw: -402, pitch: 3.5, w: 5.8, h: 1.9, tx: 0, ty: .52, tz: .1, doorA: 0, doorB: 0, env: .34, key: 0, l0: 1.6, l1: 1.6, l2: 0, l3: 1, side: .9, glass: .7, tunnel: 0, head: 1, tail: 1, refl: .7, streak: 1, sx: .04, sy: .03 }],
-  [11.3, { tunnel: 4, speed: .45, yaw: -400 }],
-  [12.3, { tunnel: 6.5, speed: 1, shake: 1, yaw: -418, pitch: 2.6, w: 6.6, fov: 44, roll: -1.6 }],
-  [12.7, { yaw: -452, pitch: 5 }],
-  [13.5, { ...HERO, yaw: -405, pitch: 9, w: 8.8, h: 2.6, sx: -.035, sy: .09, dark: 0, l3: 1.1 }],
-  [14.2, {}],
+/* ---------- Roteiro. Cada plano tem suas chaves, e entre planos há corte seco ---------- */
+const NIGHT = { env: .1, bloom: .13, streak: .4, warm: -.35, haze: .3, hr: .5, hg: .58, hb: .75, ap: .1 };
+const TUN = { tun: 1, env: .12, head: 1, tail: 1, dust: 0, warm: .35, bloom: .13, streak: .45, refl: 1, ap: .1, glass: .7, spin: 0, hand: .6 };
+const DAWN = { dawn: 1, expo: .5, env: 1.15, key: 3.2, head: 1, tail: .6, bloom: .11, streak: .3, warm: .15, dust: 0, glass: .6, hand: .3, fix: 0 };
+const SHOTS = [
+  { act: 0, look: { ...NIGHT, title: 0, tk: 1, fov: 19, l2: 4.5, l0: 1.7, l1: 1.7, side: .5, sideY: 1.6, hs: 11, hy: 1.6, haze: .34, fix: 0, ty: .9, sy: .02, h: 2.9, refl: .6, l3: 1.6, env: .16 }, k: [[0, { yaw: -90, pitch: 1.4, w: 8.8 }], [1.25, { yaw: -83, pitch: 2.4, w: 7.2, tk: .9 }]] },
+  { act: 0, look: { ...NIGHT, fit: 0, dist: 2.5, fov: 22, ap: .5, haze: .12, fix: 0, l0: 2.2, l2: 1.6, l1: 2.2, hand: .5 }, k: [[1.25, { yaw: 28, pitch: 9, tx: .66, ty: .56, tz: 1.75, lx: -2.6 }], [1.75, { yaw: 40, pitch: 7, lx: 2.2, head: .6 }]] },
+  { act: 0, look: { ...NIGHT, fit: 0, dist: 2.3, fov: 22, ap: .5, haze: .1, fix: 0, l0: 4, l1: 4, side: 2.6, sideY: 1.7, env: .3, hand: .5, spin: .25 }, k: [[1.75, { yaw: 62, pitch: 5, tx: .9, ty: .40, tz: 1.25, lx: -1 }], [2.2, { yaw: 74, lx: 2 }]] },
+  { act: 0, look: { ...NIGHT, fit: 0, dist: 3, fov: 23, ap: .4, haze: .08, fix: 0, l0: 1.6, l1: 1.6, l3: 0, tail: 1, warm: 0, hand: .5 }, k: [[2.2, { yaw: 150, pitch: 9, tx: .25, ty: .62, tz: -2.05, lx: -2.4 }], [2.65, { yaw: 164, pitch: 6, lx: 1.8 }]], fo: .1 },
+  { act: 1, look: { ...NIGHT, title: 1, tk: 1, w: 8.4, h: 3, ty: .8, sy: .02, l0: 4, l1: 2.6, side: .8, refl: .65, env: .2, spin: 1, haze: .34, fix: .5, fov: 21 }, k: [[2.65, { yaw: -104, pitch: 3 }], [2.95, { flow: 0 }], [3.6, { flow: 1, yaw: -78, pitch: 4 }], [4.2, { yaw: -58, pitch: 6, w: 7.6 }]], fi: .12 },
+  { act: 1, look: { ...NIGHT, flow: 1, spin: 1, w: 9, h: 4.2, fov: 26, ap: .05, haze: 0, fix: 0, l0: 3.4, l1: 3.4, l2: 1.4, refl: .5, env: .3 }, k: [[4.2, { yaw: -90, pitch: 66, tz: -.2 }], [4.9, { yaw: -76, pitch: 74, w: 7.6 }]], fo: .1 },
+  { act: 2, look: { ...NIGHT, title: 2, tk: 1, warm: 0, env: .8, key: 1.4, l0: 5, l1: 4.4, l2: 1.6, side: 1.8, refl: .6, fov: 22, h: 3.7, fix: 0, haze: .3, hr: .62, hg: .6, hb: .6, ap: .05 }, k: [[4.9, { yaw: -128, pitch: 7, w: 8.6, ty: 1.02 }], [5.15, { ex: 0 }], [5.85, { ex: 1, exWheel: 1, ty: 1.2, yaw: -146, pitch: 8, tk: .1 }], [6.6, { yaw: -172, pitch: 10 }]], fi: .12, fo: .1 },
+  { act: 3, look: { warm: .6, env: .5, key: 1, refl: .7, ex: 1, exWheel: 0, up: 1.3, title: 3, tk: 1, l0: 3, l1: 3, l2: 1, side: .6, fov: 24, fix: 0, haze: .5, hr: 1, hg: .24, hb: .06, hs: 9, dust: 1.4, rise: .34, bloom: .16, streak: .4, ap: .16, hand: .5 }, k: [[6.6, { yaw: -204, pitch: 15, w: 6, h: 2.6, ty: .95, tz: -.8, heat: .1 }], [7.6, { heat: 1, yaw: -218, w: 5.5, pitch: 12 }], [8.1, { yaw: -224, heat: .55 }]], fi: .12, fo: .12 },
+  { act: 4, look: { ...NIGHT, title: 4, tk: 1, warm: .1, env: .3, l0: 4.6, l1: 4.6, l2: 2.2, side: 1.2, refl: .7, fov: 21, w: 8.2, h: 3.6, ty: 1.0, fix: 0, haze: .34, hr: .7, hg: .55, hb: .45 }, k: [[8.1, { yaw: -322, pitch: 5 }], [8.6, { doorA: 1, doorB: 1 }], [8.9, { yaw: -334, pitch: 7, w: 7.2 }]], fi: .1 },
+  { act: 4, look: { fit: 0, fov: 56, env: 1.5, key: 1.3, l0: 1.8, l1: 1.8, l2: .6, fix: 0, glass: .25, warm: .3, dust: .5, ap: .05, hand: .7, doorA: 0, doorB: 0, bloom: .12, haze: 0 }, k: [[8.9, { dist: 1.02, yaw: -184, pitch: 17, tx: .2, ty: .62, tz: 1.0 }], [10.1, { dist: .82, yaw: -174, pitch: 13, tx: .22 }]], fo: .08 },
+  { act: 5, look: { ...TUN, title: 5, tk: 1, fov: 34, h: 2.1, ty: .72 }, k: [[10.1, { yaw: 34, pitch: 2.6, w: 6.6, speed: .06 }], [10.9, { yaw: 48, w: 6, speed: .5, tk: .85 }]], fi: .08 },
+  { act: 5, look: { ...TUN, fit: 0, fov: 52, ap: .14, hand: 1 }, k: [[10.9, { yaw: 152, pitch: 3, dist: 2.5, tx: .95, ty: .46, tz: -.9, speed: .55, rad: .05 }], [11.4, { yaw: 146, dist: 2.2, speed: .75, rad: .09 }]] },
+  { act: 5, look: { ...TUN, fit: 0, fov: 74, ap: 0, tail: 1 }, k: [[11.4, { yaw: 180, pitch: 78, dist: 3.5, ty: .7, tz: .2, speed: .8, rad: .05 }], [11.9, { yaw: 196, pitch: 70, speed: .9, rad: .09 }]] },
+  { act: 5, look: { ...TUN, fit: 0, fov: 46, ty: .95, tz: .6, ap: .05, hand: 1 }, k: [[11.9, { yaw: 186, pitch: 4.5, dist: 7.4, speed: .92, rad: .07, exit: .12 }], [12.55, { exit: .78, speed: 1, rad: .16, dist: 6.6, yaw: 180 }], [12.8, { exit: .96, expo: 3.4, fov: 52, white: 0 }], [12.9, { exit: 1, white: 1, expo: 5, fov: 54 }]] },
+  { act: 6, look: { ...DAWN, title: 6, tk: 1, fov: 24, h: 3.6, ap: .04 }, k: [[12.9, { white: 1, yaw: 40, pitch: 1.6, w: 17, ty: 1.5 }], [13.12, { white: 0 }], [13.95, { yaw: 34, w: 10.5, ty: 1.15, pitch: 2 }], [14.5, { yaw: 38, pitch: 4, w: 9, h: 3.1, ty: .62, tk: 0, title: 6, sy: -.05, ap: .03 }], [15.2, {}]] },
 ];
-{ let acc = {}; for (const k of KEYS) k[1] = acc = { ...acc, ...k[1] }; for (const k in HERO) for (const x of KEYS) if (!(k in x[1])) x[1][k] = HERO[k]; for (const x of KEYS) if (!('dist' in x[1])) x[1].dist = 3; }
-const END = KEYS.at(-1)[0];
-const eio = t => t * t * (3 - 2 * t);
-function evaluate(t) { let i = 0; while (i < KEYS.length - 2 && t > KEYS[i + 1][0]) i++; const [a, A] = KEYS[i], [b, B] = KEYS[i + 1], q = eio(clamp(0, 1, (t - a) / (b - a))); for (const k in A) S[k] = lerp(A[k], B[k], q); }
-// [entra, sai, elemento, capítulo]
-const SCENES = [['.s0', -1, .42], ['.s1', 1.35, 3.1], ['.s2', 4.0, 5.35], ['.s2b', 5.85, 7.0], ['.s3', 7.6, 8.45], ['.s3b', 8.9, 10.0], ['.s4', 10.55, 12.75], ['.s5', 13.25, 99]];
-const CH = [0, 2.15, 4.75, 8.2, 11.4, 14.2], CHB = [0, 1, 3.5, 7.35, 10.25, 13, 14.2];
-
-/* ---------- Rótulos ---------- */
-const spots = []; let tab = 'Desempenho';
-function addSpot(def, group) { const el = document.createElement('div'); el.className = 'spot'; el.innerHTML = `<i class="dot"></i><div class="tag"><b></b><span></span></div>`; el.querySelector('b').textContent = def.t; el.querySelector('span').textContent = def.d || ''; if (!def.d) el.querySelector('span').remove(); const tg = el.querySelector('.tag'); tg.style.left = def.o[0] + 'px'; tg.style.top = def.o[1] + 'px'; $('#spots').append(el);
-  const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line'); $('#wires').append(ln); const s = { ...def, el, tg, ln, group, v: 0, on: false, out: {} }; gsap.set(tg, { autoAlpha: 0 }); spots.push(s); return s; }
-for (const k in TABS) TABS[k].spots.forEach(s => addSpot(s, 't:' + k));
-[{ part: 'shell_41', p: [-.35, 1.0, -.6], o: [-230, -34], t: 'Teto e tomada de ar' }, { part: 'shell_2', p: [.8, .7, 1.3], o: [-120, -84], t: 'Carenagem', d: 'Pele fina de carbono' }, { part: 'engine', p: [-.35, .75, -1.1], o: [60, -20], t: 'V12 Cosworth' }, { part: 'cabin', p: [.5, .5, .5], o: [-240, -10], t: 'Célula do cockpit' }, { part: 'wheel_B_R', p: [-.95, .36, -1.45], o: [46, 26], t: 'Rodas de magnésio', d: '21 polegadas atrás' }].forEach(s => addSpot(s, 'ex'));
-[{ p: [.23, .66, .6], o: [60, -100], t: 'Volante removível', d: 'Tela central e comandos' }, { p: [-.45, .72, .72], o: [-40, 40], t: 'Câmera direita', d: 'Sem espelho do lado de fora' }].forEach(s => addSpot(s, 'cab'));
-
-/* ---------- Interface montada por dados ---------- */
-$('#tabs').innerHTML = Object.keys(TABS).map((k, i) => `<button role="tab" aria-selected="${!i}" data-t="${k}">${k}</button>`).join('');
-$('#track').innerHTML = FEATS.map(([h, ic, n, pre, u, go]) => `<button class="ft" data-go="${go}"><span class="h">${h}<svg viewBox="0 0 24 24"><path d="${I[ic]}"/></svg></span><span>${pre ? `<em style="margin:0 5px 0 0">${pre}</em>` : ''}<b data-n="${n}">0</b><em>${u}</em></span></button>`).join('');
-const swHTML = (list, sel, k) => list.map(([n, c], i) => `<button type="button" role="radio" aria-checked="${i === sel}" aria-label="${n}" title="${n}" data-${k}="${i}" style="--c:${c}"><i></i></button>`).join('');
-$('#sw0').innerHTML = swHTML(PAINTS.slice(0, 5), 0, 'paint');
-$('#cfg').innerHTML = `<fieldset><legend>Pintura<b id="c-p">Obsidiana</b></legend><div class="sw" role="radiogroup">${swHTML(PAINTS, 0, 'paint')}</div></fieldset>
-<fieldset><legend>Acabamento</legend><div class="seg" role="radiogroup">${Object.keys(FINISH).map((f, i) => `<button type="button" role="radio" aria-checked="${!i}" data-fin="${f}">${f}</button>`).join('')}</div></fieldset>
-<fieldset class="hf"><legend>Detalhes<b id="c-a">Grafite</b></legend><div class="sw" role="radiogroup">${swHTML(ACCENTS, 0, 'acc')}</div></fieldset>
-<fieldset class="hf"><legend>Pinças<b id="c-c">Lima</b></legend><div class="sw" role="radiogroup">${swHTML(CALIPERS, 0, 'cal')}</div></fieldset>
-<fieldset><legend>Ambiente</legend><div class="seg" role="radiogroup"><button type="button" role="radio" aria-checked="true" data-env="0">Estúdio</button><button type="button" role="radio" aria-checked="false" data-env="1">Noite</button></div></fieldset>
-<div class="seg"><button type="button" aria-pressed="false" data-tg="doors">Portas</button><button type="button" aria-pressed="false" data-tg="head">Faróis</button><button type="button" aria-pressed="false" data-tg="auto">Girar</button></div>`;
-
-/* ---------- Configuração escolhida, guardada só neste navegador ---------- */
-const cfg = { paint: 0, fin: 'Metálico', acc: 0, cal: 0 }; try { const o = JSON.parse(localStorage.getItem('valk-cfg') || '{}'); if (PAINTS[o.paint]) cfg.paint = o.paint; if (o.fin in FINISH) cfg.fin = o.fin; if (ACCENTS[o.acc]) cfg.acc = o.acc; if (CALIPERS[o.cal]) cfg.cal = o.cal; } catch { }
-const pick = (sel, at, v) => $$(`[data-${sel}]`).forEach(b => b.setAttribute(at, String(b.dataset[sel] === String(v))));
-const summary = () => `${PAINTS[cfg.paint][0]}, ${cfg.fin.toLowerCase()}, detalhes em ${ACCENTS[cfg.acc][0].toLowerCase()} e pinças em ${CALIPERS[cfg.cal][0].toLowerCase()}`;
-let sweepTw;
-function applyCfg(instant) {
-  const [n, c, m, r] = PAINTS[cfg.paint], f = FINISH[cfg.fin], pr = f || [m, r, 1];
-  pick('paint', 'aria-checked', cfg.paint); pick('acc', 'aria-checked', cfg.acc); pick('cal', 'aria-checked', cfg.cal); pick('fin', 'aria-checked', cfg.fin);
-  $('#pname').textContent = $('#c-p').textContent = n; $('#c-a').textContent = ACCENTS[cfg.acc][0]; $('#c-c').textContent = CALIPERS[cfg.cal][0]; $('#sum').textContent = summary();
-  const k = new THREE.Color(CALIPERS[cfg.cal][1]); gsap.to(U.uCaliper.value, { r: k.r, g: k.g, b: k.b, duration: instant ? 0 : .7 });
-  // a cor nova varre o carro da frente para trás
-  sweepTw?.progress(1); U.uPaintA.value.copy(U.uPaintB.value); U.uPropA.value.copy(U.uPropB.value); U.uAccA.value.copy(U.uAccB.value);
-  U.uPaintB.value.set(c); U.uPropB.value.set(...pr); U.uAccB.value.set(ACCENTS[cfg.acc][1]);
-  if (instant || calm) { U.uSweep.value = -3; return; }
-  U.uSweepOn.value = 1; sweepTw = gsap.fromTo(U.uSweep, { value: 2.5 }, { value: -2.6, duration: 1.5, ease: 'power2.inOut', onComplete() { U.uSweepOn.value = 0; } });
-  try { localStorage.setItem('valk-cfg', JSON.stringify(cfg)); } catch { }
-}
-document.addEventListener('click', e => { const b = e.target.closest('button,a'); if (!b) return; const d = b.dataset;
-  if (d.paint) cfg.paint = +d.paint, applyCfg(); else if (d.acc) cfg.acc = +d.acc, applyCfg(); else if (d.cal) cfg.cal = +d.cal, applyCfg(); else if (d.fin) cfg.fin = d.fin, applyCfg();
-  else if (d.env) { pick('env', 'aria-checked', d.env); gsap.to(cx, { night: +d.env, duration: calm ? 0 : 1.6, ease: 'power2.inOut' }); }
-  else if (d.tg) { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); gsap.to(cx, { [d.tg]: +on, duration: calm ? 0 : d.tg === 'doors' ? 1.8 : .5, ease: 'power3.inOut' }); }
-  else if (d.t) setTab(d.t); else if (d.go) { e.preventDefault(); go(+d.go); } });
-
-/* ---------- Abas do início ---------- */
-const pose = { yaw: 0, pitch: 0, w: 0, ty: 0, sy: 0, tz: 0, door: 0 }, cx = { night: 0, doors: 0, head: 0, auto: 0 }, drag = { yaw: 0, pitch: 0 }, intro = { light: 0, sweep: -5, env: 0, cam: 1, ready: false };
-function setTab(k) { tab = k; $$('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === k)); gsap.to(pose, { yaw: 0, pitch: 0, w: 0, ty: 0, sy: 0, tz: 0, door: 0, ...TABS[k].pose, duration: calm ? 0 : 1.7, ease: 'power3.inOut', overwrite: true }); gsap.to(drag, { yaw: 0, pitch: 0, duration: 1 }); spotHold = performance.now() + (calm ? 0 : 1150); }
-let spotHold = Infinity;
-
-/* ---------- Carregamento ---------- */
-const load = { v: 0, shown: 0 }; const loadTw = gsap.quickTo(load, 'shown', { duration: .5, onUpdate() { if (!$('#l-n')) return; $('#l-n').textContent = Math.round(load.shown); $('#l-b').style.transform = `scaleX(${load.shown / 100})`; } });
-let stage; const engine = createEngine(); let sound = false;
-const lenis = calm ? null : new Lenis({ lerp: .085, wheelMultiplier: .9, autoRaf: false }); lenis?.stop();
-const story = $('#story'), T = () => clamp(0, END, (scrollY / Math.max(1, story.offsetHeight - innerHeight)) * END);
-function go(i) { closeMenu(); const y = CH[i] / END * (story.offsetHeight - innerHeight); lenis ? lenis.scrollTo(y, { duration: 2.2, easing: t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2, force: true }) : scrollTo(0, y); }
-
-/* ---------- Entradas e saídas de texto ---------- */
-const scn = SCENES.map(([sel, a, b]) => ({ el: $(sel), a, b, on: false }));
-function buildScenes() {
-  for (const s of scn.slice(1)) {
-    const h = s.el.querySelectorAll('[data-split]'), f = s.el.querySelectorAll('[data-fade]'); const sp = new SplitText(h, { type: 'lines,chars', mask: 'lines', linesClass: 'ln', aria: 'auto' });
-    s.tl = gsap.timeline({ paused: true, defaults: { ease: 'power4.out' } }).set(s.el, { visibility: 'visible' }).fromTo(sp.chars, { yPercent: 115, rotate: 7 }, { yPercent: 0, rotate: 0, duration: .95, stagger: .014 }, 0).fromTo(f, { y: 34, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .8, stagger: .09 }, .2);
-    s.el.querySelectorAll('[data-n]').forEach(n => s.tl.fromTo({ v: 0 }, { v: 0 }, { v: +n.dataset.n, duration: 1.5, ease: 'expo.out', onUpdate() { n.textContent = fmt(this.targets()[0].v); } }, .2));
-  }
-  const h = scn[0], sp = new SplitText('.ttl h1', { type: 'chars' });
-  h.tl = gsap.timeline({ paused: true, defaults: { ease: 'power4.out' } }).set(h.el, { visibility: 'visible' }).fromTo(sp.chars, { yPercent: 110 }, { yPercent: 0, duration: 1, stagger: .03 }, 0).fromTo('.ttl p', { yPercent: 120, opacity: 0 }, { yPercent: 0, opacity: 1, duration: .8 }, .35)
-    .fromTo('#tabs button', { x: -60, autoAlpha: 0 }, { x: 0, autoAlpha: 1, duration: .8, stagger: .06, clearProps: 'transform' }, .25).fromTo('.power', { x: 60, autoAlpha: 0 }, { x: 0, autoAlpha: 1, duration: .9 }, .3)
-    .fromTo('.lh>*', { y: 24, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .7, stagger: .1 }, .4).fromTo('.ft,.arr', { y: 90, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .9, stagger: .06 }, .45);
-  $$('.ft b').forEach((n, i) => { const v = +n.dataset.n, dec = v % 1 ? 1 : 0; h.tl.fromTo({ v: 0 }, { v: 0 }, { v, duration: 1.6, ease: 'expo.out', onUpdate() { n.textContent = this.targets()[0].v.toLocaleString('pt-BR', { minimumFractionDigits: dec, maximumFractionDigits: dec }); } }, .6 + i * .06); });
-}
-function sceneState(t) { for (const s of scn) { const on = t >= s.a && t < s.b && intro.ready; if (on !== s.on) { s.on = on; if (on) { s.el.inert = false; s.tl.timeScale(1).play(); } else { s.el.inert = true; s.tl.timeScale(2.6).reverse(); } if (calm) s.tl.progress(on ? 1 : 0); } } }
-
-/* ---------- Conta giros ---------- */
-const tach = $('#tach'); { let h = ''; for (let i = 0; i <= 55; i++) { const a = (-225 + i / 55 * 270) * Math.PI / 180, big = i % 5 === 0, r = big ? 88 : 95; h += `<line x1="${120 + Math.cos(a) * r}" y1="${120 + Math.sin(a) * r}" x2="${120 + Math.cos(a) * 106}" y2="${120 + Math.sin(a) * 106}" stroke-width="${big ? 3 : 1.6}"/>`; } tach.innerHTML = h; }
-const ticks = [...tach.children], rev = { rpm: 0, on: false }; let lastTick = -1;
-const holdB = $('#hold'), press = on => { rev.on = on; holdB.classList.toggle('on', on); if (on) { engine.start(); setSound(true); } };
-holdB.addEventListener('pointerdown', e => { holdB.setPointerCapture(e.pointerId); press(true); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(k => holdB.addEventListener(k, () => press(false)));
-holdB.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); press(true); } }); holdB.addEventListener('keyup', () => press(false)); holdB.addEventListener('contextmenu', e => e.preventDefault()); holdB.addEventListener('blur', () => press(false));
-function setSound(v) { sound = v; $('#snd').setAttribute('aria-pressed', v); if (v) engine.start(); } $('#snd').onclick = () => setSound(!sound);
-
-/* ---------- Menu ---------- */
-let menuOn = false; const mtl = gsap.timeline({ paused: true }).set('#menu', { visibility: 'visible' }).fromTo('#menu', { clipPath: 'circle(0% at calc(100% - 60px) 38px)' }, { clipPath: 'circle(150% at calc(100% - 60px) 38px)', duration: .9, ease: 'power3.inOut' }).fromTo('#menu span', { yPercent: 110 }, { yPercent: 0, duration: .7, stagger: .05, ease: 'power4.out' }, .35);
-function menu(v) { menuOn = v; $('#mn').setAttribute('aria-expanded', v); $('#mn').setAttribute('aria-label', v ? 'Fechar menu' : 'Abrir menu'); $('#menu').setAttribute('aria-hidden', !v); $('#menu').inert = !v; calm ? mtl.progress(+v) : v ? mtl.timeScale(1).play() : mtl.timeScale(1.7).reverse(); } function closeMenu() { if (menuOn) menu(false); } $('#menu').inert = true; $('#mn').onclick = () => menu(!menuOn); addEventListener('keydown', e => e.key === 'Escape' && closeMenu());
-
-/* ---------- Arrastar, cursor, cartões ---------- */
-const gl = $('#gl'); let dr = null;
-gl.addEventListener('pointerdown', e => { dr = { x: e.clientX, y: e.clientY }; user.vy = user.vp = 0; gl.setPointerCapture(e.pointerId); gl.classList.add('g'); });
-gl.addEventListener('pointermove', e => { if (!dr) return; const k = 190 / innerWidth * (S.fit < .5 ? .35 : 1.5); user.vy = -(e.clientX - dr.x) * k; user.vp = e.pointerType === 'touch' ? 0 : (e.clientY - dr.y) * k * .5; drag.yaw += user.vy; drag.pitch = clamp(-8, 34, drag.pitch + user.vp); dr = { x: e.clientX, y: e.clientY }; });
-['pointerup', 'pointercancel'].forEach(k => gl.addEventListener(k, () => { dr = null; gl.classList.remove('g'); }));
-if (fine && !calm) { const c = $('#cur'), x = gsap.quickTo(c, 'x', { duration: .45, ease: 'power3' }), y = gsap.quickTo(c, 'y', { duration: .45, ease: 'power3' }); let seen = 0;
-  addEventListener('pointermove', e => { x(e.clientX + 4); y(e.clientY + 62); }); const show = v => gsap.to(c, { scale: v ? 1 : 0, opacity: v ? 1 : 0, duration: .4, ease: v ? 'back.out(1.7)' : 'power2.in' });
-  gl.addEventListener('pointerenter', () => { if (seen < 2 && intro.ready && (S.fit > .5)) show(true); }); gl.addEventListener('pointerleave', () => show(false)); gl.addEventListener('pointerdown', () => { seen++; show(false); });
-  $$('.ic,.cta,#hold').forEach(b => { const bx = gsap.quickTo(b, 'x', { duration: .5, ease: 'power3' }), by = gsap.quickTo(b, 'y', { duration: .5, ease: 'power3' }); b.addEventListener('pointermove', e => { const r = b.getBoundingClientRect(); bx((e.clientX - r.x - r.width / 2) * .22); by((e.clientY - r.y - r.height / 2) * .28); }); b.addEventListener('pointerleave', () => { bx(0); by(0); }); }); }
-$$('.ft').forEach(f => f.addEventListener('pointerenter', e => { const r = f.getBoundingClientRect(); f.style.setProperty('--mx', e.clientX - r.x + 'px'); f.style.setProperty('--my', e.clientY - r.y + 'px'); }));
-const track = $('#track'); $('#fn').onclick = () => track.scrollBy({ left: 380, behavior: calm ? 'auto' : 'smooth' }); $('#fp').onclick = () => track.scrollBy({ left: -380, behavior: calm ? 'auto' : 'smooth' });
-$('#copy').onclick = async () => { const s = $('#copy span'); try { await navigator.clipboard.writeText('Meu Valkyrie. ' + summary() + '.'); s.textContent = 'Copiado'; } catch { s.textContent = 'Não deu para copiar'; } setTimeout(() => s.textContent = 'Copiar minha configuração', 1800); };
-
-/* ---------- Laço principal ---------- */
-const cL = new THREE.Color('#f3f3f2'), cD = new THREE.Color('#08090b'), cc = new THREE.Color(), html = document.documentElement; let ts = 0, navI = -1, lastBg = '', frozen = null;
-const pill = $('#nav .pill'), navB = $$('#nav button'), railL = $$('#rail li'), gears = $$('.gears span'), kmh = $('#kmh'); let lastK = -1, lastG = -1;
-function tick(dt, force) {
-  const target = frozen ?? T(); ts = calm || force ? target : ts + (target - ts) * (1 - Math.exp(-dt * 9)); if (Math.abs(target - ts) < 1e-4) ts = target;
-  const t = ts; evaluate(t);
-  // pesos do início e do estúdio final
-  const hw = 1 - eio(clamp(0, 1, (t - .3) / .7)), fw = eio(clamp(0, 1, (t - 12.9) / .6)), mid = 1 - Math.max(hw, fw);
-  S.env *= lerp(1, intro.env, hw); for (const k of ['l0', 'l1', 'l2', 'l3', 'side']) S[k] *= lerp(1, intro.light, hw); S.key *= lerp(1, intro.env, hw); S.lx += intro.sweep * hw; S.yaw += (intro.cam * 46) * hw; S.pitch += intro.cam * 7 * hw; S.w -= intro.cam * 2.1 * hw; S.dark = Math.max(S.dark, (1 - intro.env) * hw); S.shadow *= lerp(1, intro.env, hw);
-  const nn = cx.night * fw; if (nn) { S.dark = Math.max(S.dark, nn); S.env = lerp(S.env, .14, nn); S.key *= 1 - nn; S.side = lerp(S.side, .5, nn); S.refl = lerp(S.refl, .5, nn); S.shadow *= 1 - nn; S.l3 *= 1 - nn; }
-  if (innerWidth < 760) { S.sy += mid * .09 - fw * .2; S.up *= 2.2; if (S.fit < 1) S.fov += 14 * (1 - S.fit); }
-  S.w += pose.w * hw; S.ty += pose.ty * hw; S.tz += pose.tz * hw; S.sy += pose.sy * hw;
-  // inércia do arraste. No meio da história a câmera volta sozinha ao roteiro
-  if (!dr) { drag.yaw += user.vy; user.vy *= Math.exp(-dt * 4); if (Math.abs(user.vy) < .002) user.vy = 0; const back = Math.exp(-dt * 1.4 * mid); drag.yaw *= back; drag.pitch *= back; if (mid > .5 && S.fit < .5) drag.yaw = clamp(-50, 50, drag.yaw); if (cx.auto && fw > .5) drag.yaw += dt * 16 * cx.auto; }
-  user.yaw = drag.yaw + pose.yaw * hw; user.pitch = drag.pitch + pose.pitch * hw; user.doors = Math.max(pose.door * hw, cx.doors * fw); user.head = cx.head * fw;
-  // motor
-  const spd = S.speed * eio(clamp(0, 1, (t - 10.7) / 1.4)), k = clamp(0, 402, 402 * Math.pow(clamp(0, 1, (t - 10.75) / 1.6), .72)), run = t > 10.6 && t < 12.95, g = Math.min(6, Math.floor(k / 402 * 6.999)), inEng = t > 5.7 && t < 7.1;
-  const want = rev.on ? 11100 : inEng ? 1050 : 0; rev.rpm += (want - rev.rpm) * (1 - Math.exp(-dt * (rev.on ? 2.6 : 3.4))); if (rev.on && rev.rpm > 10850) rev.rpm = 10500 + Math.random() * 500;
-  const rr = run ? 5200 + ((k / 402 * 7) % 1) * 5800 : rev.rpm; engine.set(Math.max(700, rr), sound && !document.hidden ? (run ? .75 : (rev.on || rev.rpm > 1200) ? 1 : inEng ? .35 : 0) : 0);
-  U.uHeat.value = inEng ? clamp(0, 1, (rev.rpm - 3000) / 7500) : 0; if (inEng) S.shake = Math.max(S.shake, (rev.rpm / 11100) ** 2 * .55 * (rev.rpm > 2500));
-  const n = Math.round(rev.rpm / 11100 * 55); if (n !== lastTick && inEng) { ticks.forEach((l, i) => { l.style.stroke = i <= n ? (i > 49 ? '#ff4a26' : 'var(--ink)') : 'var(--line)'; }); $('#rpm').textContent = fmt(rev.rpm / 50 | 0) === '0' ? '0' : fmt(Math.round(rev.rpm / 50) * 50); lastTick = n; } if (inEng) holdB.style.setProperty('--p', clamp(0, 1, (rev.rpm - 1050) / 9600));
-  if (Math.round(k) !== lastK) { lastK = Math.round(k); kmh.textContent = lastK; } if (g !== lastG) { lastG = g; gears.forEach((e, i) => e.classList.toggle('on', i === g)); }
-  // fundo e tipografia atrás do carro
-  const dk = S.dark; cc.copy(cL).lerp(cD, dk); const bg = '#' + cc.getHexString(); if (bg !== lastBg) { lastBg = bg; html.style.setProperty('--bg', bg); $('.halo').style.opacity = 1 - dk; $('#vig').style.opacity = dk; document.body.classList.toggle('dark', dk > .5); }
-  const gh = (sel, a, b, dx) => { const q = clamp(0, 1, (t - a) / .5) * clamp(0, 1, (b - t) / .4), e = $(sel); e.style.opacity = q; if (q > 0) e.style.transform = `translate3d(${(t - (a + b) / 2) * dx}vw,0,0)`; }; gh('.g1', 1.25, 3.3, -9); gh('.g2', 5.75, 7.2, -5); gh('.g4', 10.8, 12.95, 0);
-  sceneState(t);
-  // navegação
-  let ci = 0; for (let i = 0; i < 6; i++) { const p = clamp(0, 1, (t - CHB[i]) / (CHB[i + 1] - CHB[i])); railL[i].style.setProperty('--p', p); if (t >= CHB[i] - .001) ci = i; } if (ci !== navI) { navI = ci; navB.forEach((b, i) => b.classList.toggle('on', i === ci)); movePill(); }
-  if (!stage) return; const drew = stage.frame(dt, force); placeSpots(t, dt, force); return drew;
-}
-function movePill(now) { const b = navB[Math.max(0, navI)]; if (!b.offsetWidth) return; gsap.to(pill, { x: b.offsetLeft, width: b.offsetWidth, duration: now || calm ? 0 : .7, ease: 'elastic.out(1,.85)', overwrite: true }); }
-function placeSpots(t, dt, force) {
-  const W = stage.size.w, H = stage.size.h, small = W < 760, now = performance.now();
-  const act = !intro.ready ? '' : t < .32 && (now > spotHold || force) ? 't:' + tab : t > 4.35 && t < 5.3 ? 'ex' : t > 9.0 && t < 9.95 ? 'cab' : '';
-  let shown = 0;
-  for (const s of spots) {
-    const on = s.group === act && !(small && ++shown > 2); if (on !== s.on) { s.on = on; gsap.to(s.tg, { autoAlpha: +on, scale: on ? 1 : .86, y: on ? 0 : 14, duration: calm ? 0 : on ? .6 : .25, ease: on ? 'back.out(1.6)' : 'power2.in', delay: on ? spots.filter(q => q.group === s.group).indexOf(s) * .07 : 0, overwrite: true }); gsap.to(s, { v: +on, duration: on ? .5 : .25, overwrite: 'auto' }); }
-    const vis = on || s.v > .01; s.el.style.visibility = vis ? 'visible' : 'hidden'; s.ln.style.display = vis ? '' : 'none'; if (!vis) continue;
-    const o = stage.project(s, s.out), x = o.x, y = o.y; s.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; s.el.querySelector('.dot').style.transform = `scale(${s.v})`;
-    const tw = s.tg.offsetWidth, th = s.tg.offsetHeight, ox = small ? s.o[0] * .5 : s.o[0], left = clamp(small ? 10 : 188, W - tw - 14, x + ox) - x, top = clamp(82, H - th - (t < 1 ? 205 : 14), y + s.o[1]) - y; s.tg.style.left = left + 'px'; s.tg.style.top = top + 'px';
-    const ex = clamp(x + left, x + left + tw, x), ey = clamp(y + top, y + top + th, y); s.ln.setAttribute('x1', x); s.ln.setAttribute('y1', y); s.ln.setAttribute('x2', lerp(x, ex, s.v)); s.ln.setAttribute('y2', lerp(y, ey, s.v));
-  }
+for (const s of SHOTS) { let acc = { ...BASE, ...s.look }; for (const k of s.k) k[1] = acc = { ...acc, ...k[1] }; s.a = s.k[0][0]; s.b = s.k.at(-1)[0]; }
+const END = SHOTS.at(-1).b, ACTS = ['Abertura', 'Ar', 'Corpo', 'Coração', 'Dentro', 'Fuga', 'Aurora', 'Ateliê'], ACT_T = [0, 2.65, 4.9, 6.6, 8.1, 10.1, 12.9, 14.7], CUTS = SHOTS.slice(1).map(s => s.a);
+const TITLES = [
+  { text: 'VALKYRIE', cam: SHOTS[0].k[0][1], back: 5, frac: .94, y: .06, gain: 1.05 }, { text: 'AR', camN: SHOTS[4].k[2][1], cam: SHOTS[4].k[1][1], back: 6, frac: .62, turn: 12, y: .05, tall: .72 }, { text: 'CORPO', cam: SHOTS[6].k[2][1], back: 6, frac: .9, turn: -8, y: .05, tall: 1.5 },
+  { text: 'CORAÇÃO', cam: SHOTS[7].k[1][1], back: 4.6, frac: .9, y: -.12, tall: 1.15, color: '#ff4a18', gain: 1.15 }, { text: 'DENTRO', cam: SHOTS[8].k[2][1], back: 6, frac: .86, turn: 4, dx: -.04, y: .05, tall: 1.35 }, { text: 'FUGA', camN: SHOTS[10].k[1][1], cam: SHOTS[10].k[0][1], back: 5, frac: .62, turn: 0, y: 1.05, gain: 1.5 }, { text: 'AURORA', cam: SHOTS[14].k[2][1], back: 26, frac: .8, turn: 2, y: .1, color: '#fff1e2', gain: 1.9, tall: 1.1 }];
+let cur = 0;
+function evaluate(t) {
+  let i = 0; while (i < SHOTS.length - 1 && t >= SHOTS[i + 1].a) i++; cur = i; const s = SHOTS[i], K = s.k; let j = 0; while (j < K.length - 2 && t > K[j + 1][0]) j++;
+  const [a, A] = K[j], [b, B] = K[j + 1], u = cl(0, 1, (t - a) / (b - a)), q = K.length > 2 ? ez(u) : u * .8 + ez(u) * .2; for (const k in A) S[k] = lerp(A[k], B[k], q);
+  let f = 0; if (s.fi) f = Math.max(f, 1 - at(s.a, s.a + s.fi, t)); if (s.fo) f = Math.max(f, at(s.b - s.fo, s.b, t)); S.fade = f;
 }
 
-/* ---------- Abertura ---------- */
-function reveal() {
-  document.body.classList.remove('loading'); movePill(true);
-  const done = () => { intro.ready = true; spotHold = performance.now() + 900; lenis?.start(); };
-  if (calm) { Object.assign(intro, { light: 1, env: 1, sweep: 0, cam: 0 }); $('#loader').remove(); gsap.set('#top', { autoAlpha: 1 }); return done(); }
-  gsap.timeline().to('#l-n', { yPercent: -110, duration: .8, ease: 'power3.in' }).to('.l-top,.l-bar', { autoAlpha: 0, duration: .4 }, '<.2').to('#loader', { backgroundColor: 'rgba(8,9,11,0)', duration: .5 }, '>').set('#loader', { display: 'none' })
-    .fromTo(intro, { light: 0, sweep: -5 }, { light: 1.25, sweep: 2.4, duration: 2.1, ease: 'power2.inOut' }, '<').to(intro, { env: 1, light: 1, sweep: 0, duration: 1.3, ease: 'power2.inOut' }, '>-.25').to(intro, { cam: 0, duration: 3, ease: 'power3.inOut' }, .9).add(done, '>-.75').fromTo('#top>*', { y: -70, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .9, stagger: .08, ease: 'power4.out', clearProps: 'transform' }, '>-.4');
+/* ---------- Ateliê ---------- */
+const PAINTS = [['Obsidiana', '#08090b', .5, .28, '#16171a', '#fff'], ['Verde Podium', '#0c4a3a', .72, .3, '#0c5a46', '#fff'], ['Prata Lunar', '#b9bcc0', .85, .32, '#b9bcc0', '#000'], ['Lima Ácida', '#a4cf12', .3, .3, '#a4cf12', '#000'], ['Vinho Noturno', '#3a0a12', .7, .28, '#5a0f1c', '#fff'], ['Azul Abissal', '#0a2c6b', .78, .28, '#0f3a8c', '#fff'], ['Laranja Sinal', '#e8480c', .35, .3, '#e8480c', '#000'], ['Branco Gelo', '#eceef0', .1, .34, '#eceef0', '#000']];
+const ACC = [['Grafite', '#17191c'], ['Lima', '#b4dc1c'], ['Vermelho', '#d41a12'], ['Ouro', '#b98a35'], ['Branco', '#eceef0']], FIN = { Metálico: null, Sólido: [0, .42, 1], Acetinado: [.55, .42, .06] };
+const SETS = { Aurora: null, Estúdio: { dawn: 0, expo: 1, env: .7, key: 1.2, l0: 5, l1: 4, l2: 2.4, side: 2, head: 0, tail: 0, haze: .4, hr: .62, hg: .62, hb: .68, hs: 11, hy: 1.4, fix: 0, warm: -.1, dust: .4, bloom: .12, streak: .35 }, Túnel: { dawn: 0, expo: 1, tun: 1, env: .12, key: 0, head: 1, tail: 1, dust: 0, warm: .35, bloom: .13, streak: .45, fix: 0 } };
+const cfg = { p: 0, f: 'Metálico', a: 0, s: 'Aurora' }; try { const o = JSON.parse(localStorage.getItem('valk-2') || '{}'); if (PAINTS[o.p]) cfg.p = o.p; if (o.f in FIN) cfg.f = o.f; if (ACC[o.a]) cfg.a = o.a; } catch { }
+$('#atl').innerHTML = `<div class="op"><fieldset role="radiogroup"><legend>Acabamento</legend>${Object.keys(FIN).map(k => `<button type="button" role="radio" data-f="${k}">${k}</button>`).join('')}</fieldset>
+<fieldset role="radiogroup"><legend>Detalhes</legend>${ACC.map(([n, c], i) => `<button type="button" role="radio" class="ch" data-a="${i}" aria-label="${n}" title="${n}" style="--c:${c}"></button>`).join('')}</fieldset>
+<fieldset role="radiogroup"><legend>Cenário</legend>${Object.keys(SETS).map(k => `<button type="button" role="radio" data-s="${k}">${k}</button>`).join('')}</fieldset>
+<fieldset><button type="button" aria-pressed="false" data-g="doors">Portas</button><button type="button" aria-pressed="false" data-g="spin">Girar</button></fieldset></div>
+<div class="rib" role="radiogroup" aria-label="Pintura">${PAINTS.map(([n, , , , c, t], i) => `<button type="button" role="radio" data-p="${i}" aria-label="${n}" style="--c:${c};--t:${t}"><span>${n}</span></button>`).join('')}</div>`;
+let sw; const cx = { doors: 0, spin: 0, dip: 0 };
+function paint(instant) {
+  for (const k of ['p', 'f', 'a', 's']) $$(`#atl [data-${k}]`).forEach(b => b.setAttribute('aria-checked', String(b.dataset[k] === String(cfg[k]))));
+  const [, c, m, r] = PAINTS[cfg.p]; sw?.progress(1); U.uPaintA.value.copy(U.uPaintB.value); U.uPropA.value.copy(U.uPropB.value); U.uAccA.value.copy(U.uAccB.value); U.uPaintB.value.set(c); U.uPropB.value.set(...(FIN[cfg.f] || [m, r, 1])); U.uAccB.value.set(ACC[cfg.a][1]);
+  if (instant || calm) { U.uSweep.value = -3; return; } U.uSweepOn.value = 1; sw = gsap.fromTo(U.uSweep, { value: 2.5 }, { value: -2.6, duration: 1.7, ease: 'power2.inOut', onComplete() { U.uSweepOn.value = 0; } });
+  try { localStorage.setItem('valk-2', JSON.stringify(cfg)); } catch { }
 }
-// diagnóstico discreto no console, a cada 4 segundos de animação
-const mt = { t: 0, n: 0, sum: 0, logs: 0 }; function meter(n) { const d = n - mt.t; mt.t = n; if (d > 400 || mt.logs > 14) return; mt.n++; mt.sum += d; if (mt.sum > 4000) { const m = `[valkyrie] cena ${ts.toFixed(1)}, ${Math.round(mt.n / mt.sum * 1000)} fps, escala ${stage.renderer.getPixelRatio().toFixed(2)}, ${stage.gpu}`; console.info(m); if (location.hash === '#fps') { let b = $('#fps') || document.body.appendChild(Object.assign(document.createElement('pre'), { id: 'fps', style: 'position:fixed;left:8px;bottom:8px;z-index:99;background:#000;color:#0f0;font:12px monospace;padding:6px' })); b.textContent += m + '\n'; } mt.n = mt.sum = 0; mt.logs++; } }
+$('#atl').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.p) cfg.p = +d.p, paint(); else if (d.f) cfg.f = d.f, paint(); else if (d.a) cfg.a = +d.a, paint(); else if (d.s && d.s !== cfg.s) { score.hit(.5, true); gsap.timeline().to(cx, { dip: 1, duration: .28, ease: 'power2.in' }).add(() => { cfg.s = d.s; $$('#atl [data-s]').forEach(x => x.setAttribute('aria-checked', String(x === b))); }).to(cx, { dip: 0, duration: .8, ease: 'power2.out' }); } else if (d.g) { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); gsap.to(cx, { [d.g]: +on, duration: d.g === 'doors' ? 2 : .8, ease: 'power3.inOut' }); } });
+
+/* ---------- Navegação e modo assistir ---------- */
+const score = createScore(), film = $('#film'), lenis = calm || test ? null : new Lenis({ lerp: .075, wheelMultiplier: .85, autoRaf: false }); lenis?.stop();
+const span = () => Math.max(1, film.offsetHeight - innerHeight), toY = t => t / END * span(), T = () => cl(0, END, scrollY / span() * END);
+let playing = false, playT = 0, ready = false;
+function play(v) { if (v === playing) return; playing = v; $('#play').classList.toggle('on', v); $('#play').setAttribute('aria-label', v ? 'Pausar' : 'Assistir'); if (v) { playT = T(); if (playT > 14.2) { playT = 0; ts = 0; scrollTo(0, 0); } lenis?.stop(); sound(true); } else if (ready) lenis?.start(); }
+function go(t) { play(false); idx(false); if (lenis) { const far = Math.abs(t - T()) > 1.2; if (far) { gsap.timeline().to(cx, { dip: 1, duration: .35, ease: 'power2.in' }).add(() => { ts = t; lenis.scrollTo(toY(t) + 1, { immediate: true, force: true }); score.hit(.9); }).to(cx, { dip: 0, duration: .9, ease: 'power2.out' }, '+=.08'); } else lenis.scrollTo(toY(t) + 1, { duration: 1.4 }); } else { ts = t; scrollTo(0, toY(t) + 1); } }
+['wheel', 'touchmove'].forEach(k => addEventListener(k, () => playing && play(false), { passive: true })); addEventListener('keydown', e => { if (e.key === 'Escape') idx(false); if (e.target.closest?.('button,[role=slider],a')) return; if (e.key === ' ') { e.preventDefault(); play(!playing); } else if (/^(Arrow|Page|Home|End)/.test(e.key)) play(false); });
+$('#play').onclick = () => play(!playing); $('#watch').onclick = () => play(true);
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { e.preventDefault(); go(+b.dataset.go); } });
+function sound(v) { v ? score.start() : score.stop(); $('#snd').setAttribute('aria-pressed', v); $('#snd').textContent = v ? 'Som ligado' : 'Som desligado'; } $('#snd').onclick = () => sound(!score.on);
+document.addEventListener('visibilitychange', () => { score.hush(document.hidden); if (document.hidden) play(false); });
+$('#idx').innerHTML = ACTS.map((a, i) => `<button data-go="${ACT_T[i] + (i && i < 7 ? .3 : 0)}">${a.toUpperCase()}</button>`).join(''); const ixB = $$('#idx button'); $('#idx').inert = true;
+function idx(v) { $('#ix').setAttribute('aria-expanded', v); $('#ix').textContent = v ? 'Fechar' : 'Atos'; $('#idx').inert = !v; $('#idx').setAttribute('aria-hidden', !v); gsap.to('#idx', { autoAlpha: +v, duration: calm ? 0 : .35 }); if (v && !calm) gsap.fromTo(ixB, { yPercent: 60, opacity: 0 }, { yPercent: 0, opacity: 1, duration: .8, stagger: .04, ease: 'power4.out', clearProps: 'all' }); } $('#ix').onclick = () => idx($('#ix').getAttribute('aria-expanded') !== 'true');
+const tl = $('#tl'); tl.insertAdjacentHTML('beforeend', ACT_T.slice(1).map(t => `<b style="left:${t / END * 100}%"></b>`).join('')); const tb = $$('#tl b'); let td = false;
+const seek = e => { const r = tl.getBoundingClientRect(), t = cl(0, 1, (e.clientX - r.x) / r.width) * END; if (lenis) lenis.scrollTo(toY(t), { immediate: true, force: true }); else scrollTo(0, toY(t)); };
+tl.addEventListener('pointerdown', e => { td = true; play(false); tl.setPointerCapture(e.pointerId); seek(e); }); tl.addEventListener('pointermove', e => td && seek(e)); ['pointerup', 'pointercancel'].forEach(k => tl.addEventListener(k, () => td = false)); tl.addEventListener('keydown', e => { const d = { ArrowRight: .25, ArrowLeft: -.25 }[e.key]; if (d) { e.preventDefault(); play(false); const y = toY(cl(0, END, T() + d)); lenis ? lenis.scrollTo(y, { duration: .5 }) : scrollTo(0, y); } });
+
+/* ---------- Partida ---------- */
+const ign = $('#ign'), ig = { p: 0, on: false, done: false }; const hold = v => { ig.on = v; if (v) { score.start(); sound(true); } }; ign.addEventListener('pointerdown', e => { ign.setPointerCapture(e.pointerId); hold(true); }); ['pointerup', 'pointercancel', 'lostpointercapture', 'blur'].forEach(k => ign.addEventListener(k, () => hold(false))); ign.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); hold(true); } }); ign.addEventListener('keyup', () => hold(false)); ign.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---------- Arrastar ---------- */
+const gl = $('#gl'); let dr = null; const drag = { yaw: 0, pitch: 0 };
+gl.addEventListener('pointerdown', e => { dr = { x: e.clientX, y: e.clientY }; user.vy = 0; gl.setPointerCapture(e.pointerId); gl.classList.add('g'); }); gl.addEventListener('pointermove', e => { if (!dr) return; const free = ts > 14.2, k = (free ? 260 : 60) / innerWidth; user.vy = -(e.clientX - dr.x) * k; drag.yaw += user.vy; if (e.pointerType !== 'touch') drag.pitch = cl(-6, free ? 40 : 6, drag.pitch + (e.clientY - dr.y) * k * .5); dr = { x: e.clientX, y: e.clientY }; }); ['pointerup', 'pointercancel'].forEach(k => gl.addEventListener(k, () => { dr = null; gl.classList.remove('g'); }));
+
+/* ---------- Rótulos do ato Corpo ---------- */
+const spots = [['Teto', 'shell_41', [-.35, 1.0, -.6], -1, .03], ['Pele de carbono', 'shell_2', [-.8, .62, -1.6], 1, -.05], ['V12', 'engine', [-.3, .72, -1.2], 1, .02], ['Cockpit', 'cabin', [.5, .6, .4], -1, .03], ['Rodas de magnésio', 'wheel_B_R', [-.95, .36, -1.45], 1, -.03]].map(([t, part, p, s, dy]) => { const el = document.createElement('span'); el.className = 'sp'; el.textContent = t; $('#spots').append(el); const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line'); $('#wires').append(ln); return { el, ln, part, p, s, dy, out: {} }; });
+function placeSpots(t) { const k = at(5.75, 6.0, t) * (1 - at(6.42, 6.52, t)), W = stage.size.w, H = stage.size.h; spots.forEach((s, i) => { const q = cl(0, 1, k * 1.8 - i * .16), vis = q > .01 && !(W < 760 && i > 3); s.el.style.visibility = vis ? 'visible' : 'hidden'; s.ln.style.display = vis ? '' : 'none'; if (!vis) return; const o = stage.project(s, s.out), L = Math.min(150, W * .12), w = s.el.offsetWidth, x = cl(w + 24, W - w - 24, o.x + s.s * L * q), y = o.y + s.dy * H; s.el.style.opacity = q; s.el.style.transform = `translate(${(s.s > 0 ? x + 10 : x - w - 10).toFixed(1)}px,${(y - 12).toFixed(1)}px)`; for (const [a, b] of [['x1', o.x], ['y1', o.y], ['x2', x], ['y2', y]]) s.ln.setAttribute(a, b.toFixed(1)); }); }
+
+/* ---------- Quadro ---------- */
+const caps = $$('#caps>*').map(el => ({ el, a: +el.dataset.a, b: +el.dataset.b, big: el.classList.contains('big'), v: -1 })); let ts = 0, stage, lastT = 0, lastA = -1, vals = {};
+const put = (id, v) => { if (vals[id] !== v) { vals[id] = v; $(id).textContent = v; } }; const intro = { k: test || calm ? 1 : 0 };
+function tick(dt, force, fixed) {
+  if (playing) { const slow = playT > 13 ? .7 : 1; playT += dt / 4.3 * slow; if (playT >= 14.75) { playT = 14.75; play(false); } scrollTo(0, toY(playT)); }
+  if (ig.on || ig.p > 0) { ig.p = cl(0, 1, ig.p + (ig.on ? dt / 1.15 : -dt / .5)); ign.style.setProperty('--p', ig.p); if (ig.p >= 1 && !ig.done) { ig.done = true; ig.on = false; score.hit(1); play(true); playT = Math.max(playT, 9.98); } if (ig.p === 0) ig.done = false; }
+  const g = fixed ?? (playing ? playT : T()); ts = calm || force || playing ? g : ts + (g - ts) * (1 - Math.exp(-dt * 8)); if (Math.abs(g - ts) < 1e-4) ts = g; const t = ts; evaluate(t);
+  // batida em cada corte que se cruza para a frente
+  if (t > lastT && t - lastT < .6) for (const c of CUTS) if (lastT < c && t >= c) score.hit(ACT_T.includes(c) ? 1 : .55, !ACT_T.includes(c)); lastT = t;
+  const fw = at(14.0, 14.5, t); if (fw > 0 && SETS[cfg.s]) { const L = SETS[cfg.s]; if (t > 14.1) for (const k in L) S[k] = L[k]; if (L.dawn === 0) S.tk = 0; }
+  S.fade = Math.max(S.fade, cx.dip, 1 - intro.k); if (intro.k < 1) { S.w += (1 - intro.k) * 1.6; for (const k of ['l0', 'l1', 'l2', 'side', 'haze']) S[k] *= intro.k; S.fade = Math.max(cx.dip, 1 - at(0, .25, intro.k)); }
+  if (!dr) { drag.yaw += user.vy; user.vy *= Math.exp(-dt * 4); if (Math.abs(user.vy) < .002) user.vy = 0; const b = Math.exp(-dt * 2 * (1 - fw)); drag.yaw *= b; drag.pitch *= b; drag.yaw += dt * 14 * cx.spin * fw; } user.yaw = drag.yaw; user.pitch = drag.pitch; user.doors = cx.doors * fw;
+  // números vivos
+  const run = t >= 10.1 && t < 12.95, u = cl(0, 1, (t - 10.12) / 2.45), kmh = 402 * Math.pow(u, .75), gear = Math.min(7, 1 + Math.floor(kmh / 402 * 6.99)); let rpm = 900, ev = 0;
+  if (run) { rpm = 5400 + (kmh / 402 * 7 % 1) * 5500; ev = .85 * (1 - at(12.6, 12.92, t)); put('#kmh', fmt(kmh)); put('#gear', gear + 'ª'); } else if (t > 6.6 && t < 8.1) { rpm = lerp(1000, 11100, Math.pow(cl(0, 1, (t - 6.75) / .95), 1.3)) - at(7.75, 8.1, t) * 7000; ev = .55; put('#rpm', fmt(Math.round(rpm / 50) * 50)); } else if (t > 8.9 && t < 10.1) { rpm = 900 + 8200 * ig.p; ev = ig.p > .15 ? .6 : 0; }
+  const act = ACT_T.reduce((a, v, i) => t >= v - .001 ? i : a, 0); score.set({ act, light: act >= 6 ? .85 : act === 3 ? S.heat * .5 : act === 5 ? .35 + .4 * u : act === 1 ? .3 : .15, wind: S.flow * .6 + (run ? kmh / 402 : 0), pulse: run ? .5 + .5 * u : t > 1.2 && t < 2.65 ? .25 : 0, rpm, engine: ev });
+  if (act !== lastA) { lastA = act; put('#an', ACTS[act]); tb.forEach((b, i) => b.classList.toggle('on', i < act)); ixB.forEach((b, i) => b.classList.toggle('on', i === act)); }
+  $('#tf').style.transform = `scaleX(${t / END})`; tl.setAttribute('aria-valuenow', Math.round(t / END * 100)); film.classList.toggle('free', t > 14.2); $('#bb').classList.toggle('off', t > 14.35);
+  for (const c of caps) { let v = intro.k >= .98 ? at(c.a, c.a + (c.big ? .06 : .14), t) * (1 - at(c.b - (c.big ? .03 : .12), c.b, t)) : 0; if (c.a < 0) v = intro.k >= .98 ? 1 - at(.55, .95, t) : 0; if (Math.abs(v - c.v) > .002) { c.v = v; const s = c.el.style; s.opacity = v; s.visibility = v > .01 ? 'visible' : 'hidden'; s.transform = c.big ? `translateX(${(1 - v) * -24}px)` : `translateY(${(1 - v) * 16}px)`; } }
+  const av = at(14.35, 14.7, t), A = $('#atl').style; A.opacity = av; A.visibility = av > .01 ? 'visible' : 'hidden'; A.transform = `translateY(${(1 - av) * 60}px)`;
+  if (!stage) return; stage.frame(dt, force); placeSpots(t); if (!force) meter(performance.now());
+}
+const mt = { t: 0, n: 0, s: 0 }; function meter(n) { const d = n - mt.t; mt.t = n; if (d > 400) return; mt.n++; mt.s += d; if (mt.s > 3000) { if (location.hash === '#fps') { const b = $('#fps') || document.body.appendChild(Object.assign(document.createElement('pre'), { id: 'fps', style: 'position:fixed;left:8px;top:64px;z-index:99;color:#0f0;font:12px monospace' })); b.textContent += `plano ${ts.toFixed(1)}  ${Math.round(mt.n / mt.s * 1000)} qps  escala ${stage.dpr().toFixed(2)}\n`; } mt.n = mt.s = 0; } }
+
 async function boot() {
-  try { history.scrollRestoration = 'manual'; } catch { } scrollTo(0, 0);
-  gsap.set('#top>*', { autoAlpha: calm ? 1 : 0 }); await document.fonts.ready.catch(() => { });
-  buildScenes(); applyCfg(true); scn.forEach(s => s.el.inert = true);
-  try { stage = await createStage(gl, p => { loadTw(p * 100); }); }
-  catch (e) { console.error(e); $('#l-msg').textContent = 'O 3D não abriu neste navegador. Confira se a aceleração de vídeo está ligada e recarregue a página.'; return; }
-  document.documentElement.classList.toggle('lite', stage.weak);
-  addEventListener('resize', () => { stage.resize(); movePill(true); }); let vis = true; new IntersectionObserver(e => vis = e[0].isIntersecting).observe($('#stage'));
-  if (new URLSearchParams(location.search).has('teste')) { window.__v = { setPose: p => { gsap.killTweensOf(pose); Object.assign(pose, p); }, S, U, user, intro, cx, cfg, stage, setTab, applyCfg, rev, at(t) { frozen = t; Object.assign(intro, { light: 1, env: 1, sweep: 0, cam: 0, ready: true }); $('#loader')?.remove(); document.body.classList.remove('loading'); gsap.set('#top>*', { autoAlpha: 1 }); for (let i = 0; i < 3; i++) { tick(.016, true); gsap.globalTimeline.getChildren(true, true, true); } scn.forEach(s => s.tl.progress(s.on ? 1 : 0)); tick(.016, true); } }; return; }
-  let prev = performance.now(); gsap.ticker.lagSmoothing(0); gsap.ticker.add(time => { lenis?.raf(time * 1000); const n = performance.now(), dt = Math.min(.05, (n - prev) / 1000); prev = n; if (vis && tick(dt)) meter(n); else if (!vis) engine.set(700, 0); });
-  setTimeout(reveal, calm ? 0 : 650);
+  try { history.scrollRestoration = 'manual'; } catch { } scrollTo(0, 0); paint(true); const lw = $('#lw'), pr = { v: 0 }, set = () => lw.style.fontStretch = 50 + pr.v * 100 + '%', to = gsap.quickTo(pr, 'v', { duration: .6, ease: 'power2', onUpdate: set });
+  try { await Promise.all([document.fonts.load('800 80px Anybody'), document.fonts.load('500 20px Sans')]); } catch { }
+  try { stage = await createStage(gl, TITLES, p => to(p)); } catch (e) { console.error(e); $('#lm').textContent = 'O 3D não abriu neste navegador. Confira se a aceleração de vídeo está ligada e recarregue a página.'; return; }
+  addEventListener('resize', () => stage.resize());
+  if (test) { $('#load').remove(); document.body.classList.remove('loading'); window.__v = { S, U, user, cfg, cx, stage, score, paint, at(t, n = 2) { for (let i = 0; i < n; i++) tick(.033, true, t); } }; return; }
+  let prev = performance.now(), vis = true, last = 0; new IntersectionObserver(e => vis = e[0].isIntersecting).observe($('#set')); gsap.ticker.lagSmoothing(0);
+  gsap.ticker.add(time => { lenis?.raf(time * 1000); const n = performance.now(), dt = Math.min(.05, (n - prev) / 1000); prev = n; if (vis) tick(dt); });
+  gsap.timeline({ delay: calm ? 0 : .5 }).to('#lm', { autoAlpha: 0, duration: .3 }).to(lw, { opacity: 0, duration: calm ? 0 : .7, ease: 'power2.in' }).add(() => { $('#load').style.background = 'none'; }).to(intro, { k: 1, duration: calm ? 0 : 3.2, ease: 'power2.inOut' }).add(() => { $('#load').remove(); document.body.classList.remove('loading'); ready = true; if (!playing) lenis?.start(); }, '<1.4');
 }
 boot();

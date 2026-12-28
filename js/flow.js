@@ -32,21 +32,10 @@ export function buildFlow(height, weak) {
     fragmentShader: `varying vec4 vA;uniform float uT,uO;void main(){
       float grow=smoothstep(vA.y-.12,vA.y,uO*1.15);
       float p=fract(vA.y*1.6-uT*(.34+vA.w*.12)+vA.z); float dash=pow(p,5.);
-      vec3 c=mix(vec3(.45,.72,1.),mix(vec3(.75,1.,.35),vec3(1.,.62,.16),smoothstep(.55,1.,vA.w)),smoothstep(.12,.6,vA.w));
+      vec3 c=mix(vec3(.62,.72,.85),vec3(2.6,.62,.16),smoothstep(.3,.85,vA.w));
       float e=smoothstep(0.,.08,vA.y)*(1.-smoothstep(.72,1.,vA.y));
-      gl_FragColor=vec4(c,(.07+dash*.8)*e*grow*(1.-abs(vA.x)*.5));}` }));
+      gl_FragColor=vec4(c,(.10+dash*.75)*e*grow*(1.-abs(vA.x)*.5));}` }));
   m.frustumCulled = false; m.renderOrder = 7; m.visible = false;
   return { mesh: m, set(t, o, cam) { m.visible = o > .01; u.uT.value = t; u.uO.value = o; u.uCam.value.copy(cam.position); } };
 }
 
-export function buildStreaks(n) {
-  const g = new THREE.InstancedBufferGeometry(), p = new THREE.PlaneGeometry(1, 1); g.index = p.index; g.setAttribute('position', p.attributes.position);
-  const a = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const s = Math.random() < .5 ? -1 : 1, up = Math.random(); a.set([s * (2.6 + Math.random() * 7), .05 + up * up * 4.5, Math.random(), Math.random()], i * 4); }
-  g.setAttribute('aI', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n;
-  const u = { uP: { value: 0 }, uO: { value: 0 }, uS: { value: 0 } };
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false,
-    vertexShader: `attribute vec4 aI;uniform float uP,uS;varying float vX,vK,vC;void main(){float L=.3+uS*(3.+aI.w*5.);float z=mod(aI.z*60.-uP*(.8+aI.w*.5),60.)-34.;vX=position.x;vC=aI.w;vec3 w=vec3(aI.x,aI.y+position.y*(.006+.009*aI.w)*clamp(length(vec3(aI.x,aI.y,z)-cameraPosition)/9.,.12,1.4),z+position.x*L);vK=smoothstep(-34.,-10.,z)*(1.-smoothstep(14.,26.,z));gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-    fragmentShader: `uniform float uO;varying float vX,vK,vC;void main(){float a=(1.-pow(abs(vX)*2.,2.))*vK*uO;vec3 c=mix(vec3(.7,.85,1.),vec3(1.,.55,.3),step(.82,vC));gl_FragColor=vec4(c,a*.8);}` }));
-  m.frustumCulled = false; m.renderOrder = 6; m.visible = false;
-  return { mesh: m, set(ph, o, s) { m.visible = o > .01; u.uP.value = ph; u.uO.value = o; u.uS.value = s; } };
-}
