@@ -1,5 +1,5 @@
-@font-face{font-family:Anybody;src:url(../assets/anybody.woff2) format("woff2");font-weight:100 900;font-stretch:50% 150%;font-display:block}
-@font-face{font-family:Sans;src:url(../assets/sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:Anybody;src:url(../../assets/anybody.woff2) format("woff2");font-weight:100 900;font-stretch:50% 150%;font-display:block}
+@font-face{font-family:Sans;src:url(../../assets/sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
 :root{--bone:#ece6dc;--dim:#a39d93;--fire:#ff4a1c;--bar:56px;--pad:clamp(18px,2.8vw,48px);color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0;min-width:0}html{background:#000}html.lenis{height:auto}.lenis.lenis-stopped{overflow:clip}
 body{font:500 17px/1.45 Sans,system-ui,sans-serif;color:var(--bone);background:#000;overflow-x:clip;-webkit-font-smoothing:antialiased}body.loading{overflow:hidden}

@@ -10,7 +10,7 @@ Um curta em 3D conduzido pela rolagem. O Aston Martin Valkyrie sai de um estúdi
 
 | Versão | O que é | Site | Código |
 |---|---|---|---|
-| v2 | O filme | [Abrir](https://samuelpedroso-dev.github.io/valkyrie-config-center/) | raiz do repositório |
+| v2 | O filme | [Abrir](https://samuelpedroso-dev.github.io/valkyrie-config-center/) | pasta [v2](v2) |
 | v1 | O configurador | [Abrir](https://samuelpedroso-dev.github.io/valkyrie-config-center/v1/) | pasta [v1](v1) |
 
 ## O filme
