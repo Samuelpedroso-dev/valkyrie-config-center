@@ -18,10 +18,12 @@ export const U = {
   uStrips: { value: [new THREE.Vector4(-1.5, 0, .42, 3.4), new THREE.Vector4(1.5, 0, .42, 3.4), new THREE.Vector4(0, 0, .12, 3.8), new THREE.Vector4(0, 5.2, 2.2, .35)] },
   uStripC: { value: [new THREE.Vector4(1, 1, 1, 0), new THREE.Vector4(1, 1, 1, 0), new THREE.Vector4(1, 1, 1, 0), new THREE.Vector4(1, 1, 1, 0)] },
   uSide: { value: new THREE.Vector4(1.9, .32, 4.4, 0) }, // altura, meia altura, meio comprimento, força
+  uDust: { value: 0 }, uNoise: { value: null },
   uTunnel: { value: 0 }, uPhase: { value: 0 }, uTunnelC: { value: col('#ffd9b0') },
 };
 
 const COMMON = /* glsl */`
+uniform sampler2D uNoise;uniform float uDust;
 uniform float uTime,uSweep,uSweepOn,uHead,uTail,uHeat,uGlass,uStripH,uTunnel,uPhase;
 uniform vec3 uPaintA,uPaintB,uPropA,uPropB,uAccA,uAccB,uCaliper,uTunnelC;
 uniform vec4 uStrips[4]; uniform vec4 uStripC[4]; uniform vec4 uSide;
@@ -58,7 +60,7 @@ const VERT = `#include <project_vertex>
 vec4 wp_=modelMatrix*vec4(transformed,1.); vWP=wp_.xyz; vCP=(uCarInv*wp_).xyz; vPP=position; vON=normal;`;
 
 const MAP = kind => `#include <map_fragment>
-float mP=0.,mA=0.,mC=0.,mCu=0.,kS=1.,eS=0.; vec3 weaveN=vec3(0.); vec3 tb=diffuseColor.rgb;
+float mP=0.,mA=0.,mC=0.,mCu=0.,kS=1.,eS=0.,dS=0.; vec3 weaveN=vec3(0.); vec3 tb=diffuseColor.rgb;
 ${kind === 'paint' ? `
 mP=clamp((tb.b-tb.r-.02)/.14,0.,1.);
 mA=clamp((tb.g-tb.b-.07)/.28,0.,1.)*step(tb.r,tb.g*1.06);
@@ -77,6 +79,10 @@ vec3 carb=mix(vec3(.013),vec3(.034),tw)*(1.-along*along*1.6)*fib;
 carb=mix(vec3(.018),carb,wf);
 vec3 pc=mix(uPaintA,uPaintB,kS), ac=mix(uAccA,uAccB,kS);
 diffuseColor.rgb=mix(mix(mix(tb,carb,mC),pc,mP),ac,mA);
+// Sal fino pousa nas faces viradas para cima e sobe pela parte baixa da lataria
+vec4 dn=texture2D(uNoise,vCP.xz*.42+vCP.y*.21),dg=texture2D(uNoise,vCP.zy*1.9+vCP.x);
+dS=uDust*clamp(smoothstep(.47,.66,dn.r*.7+dg.r*.3+.03)*smoothstep(.55,.98,vON.y)*.13+smoothstep(.40,.08,vCP.y+(dg.r-.48)*.6)*.5,0.,.8);
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.58,.56),dS);
 weaveN=mC*wf*(tw>.5?vec3(0.,along,0.):vec3(along,0.,0.))*.42;
 ` : ''}
 ${kind === 'caliper' ? `float an_=atan(vPP.y,-vPP.z*sign(vCP.z)); float cal=1.-smoothstep(.62,.66,abs(an_-.15)); float rd=length(vPP.yz);
@@ -88,6 +94,7 @@ ${kind === 'caliper' ? 'roughnessFactor=mix(.38,.3,cal);metalnessFactor=mix(.8,.
 vec3 pr=mix(uPropA,uPropB,kS);
 roughnessFactor=mix(roughnessFactor,pr.y,mP); metalnessFactor=mix(metalnessFactor,pr.x,mP);
 roughnessFactor=mix(roughnessFactor,.34,max(mA,mC*.9)); metalnessFactor=mix(metalnessFactor,.1,mA); metalnessFactor=mix(metalnessFactor,.35,mC);
+roughnessFactor=mix(roughnessFactor,.85,dS);metalnessFactor*=1.-dS;
 ` : ''}`;
 
 const NORM = kind => `#include <normal_fragment_maps>
@@ -98,7 +105,7 @@ ${kind === 'paint' ? `
 const LIGHTPHYS = kind => `#include <lights_physical_fragment>
 ${kind === 'paint' ? `
 #ifdef USE_CLEARCOAT
-material.clearcoat*=clamp(max(mP,mA)*mix(uPropA.z,uPropB.z,kS)+mC*.55,0.,1.);
+material.clearcoat*=clamp(max(mP,mA)*mix(uPropA.z,uPropB.z,kS)+mC*.55,0.,1.)*(1.-dS*.85);
 #endif` : ''}`;
 
 const MAPS = `#include <lights_fragment_maps>
@@ -145,9 +152,9 @@ export function convert(src) {
   if (n === 'Shell_t' || n === 'Door_t')
     return inject(new THREE.MeshPhysicalMaterial({ ...grab, name: n, roughness: 1, metalness: 1, clearcoat: 1, clearcoatRoughness: .045, envMapIntensity: 1 }), 'paint');
   if (n === 'Lamp_glass_t')
-    return inject(new THREE.MeshPhysicalMaterial({ name: n, color: '#04060a', roughness: .03, metalness: 0, transparent: true, depthWrite: false, side: THREE.FrontSide, specularIntensity: 1, ior: 1.6 }), 'glass');
+    return inject(new THREE.MeshPhysicalMaterial({ name: n, color: '#04060a', roughness: .05, metalness: 0, transparent: true, depthWrite: false, side: THREE.FrontSide, specularIntensity: 1, ior: 1.6 }), 'glass');
   const kind = { Brake_pads_F_L1: 'caliper', Lamp_s_t: 'front', Lamp_m_t: 'rear', Steering_Wheel_M_t: 'screen', Inside_tu_t: 'screen' }[n] || 'plain';
   const m = src; if (src.emissiveMap) src.emissive.set('#ffffff');
-  if (n === 'Tyre_F_L_t') { m.metalness = 0; m.metalnessMap = null; m.color.set('#8d8d90'); }
+  if (n === 'Tyre_F_L_t') { m.metalness = 0; m.metalnessMap = null; m.color.set('#8d8d90'); m.roughness = .95; m.roughnessMap = null; }
   return inject(m, kind);
 }

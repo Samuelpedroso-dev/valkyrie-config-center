@@ -13,7 +13,7 @@ const cl = gsap.utils.clamp, lerp = (a, b, t) => a + (b - a) * t, ez = t => t * 
 /* ---------- Roteiro. Cada plano tem suas chaves, e entre planos há corte seco ---------- */
 const NIGHT = { env: .1, bloom: .13, streak: .4, warm: -.35, haze: .3, hr: .5, hg: .58, hb: .75, ap: .1 };
 const TUN = { tun: 1, env: .12, head: 1, tail: 1, dust: 0, warm: .35, bloom: .13, streak: .45, refl: 1, ap: .1, glass: .7, spin: 0, hand: .6 };
-const DAWN = { dawn: 1, expo: .5, env: 1.15, key: 3.2, head: 1, tail: .6, bloom: .11, streak: .3, warm: .15, dust: 0, glass: .6, hand: .3, fix: 0 };
+const DAWN = { dawn: 1, expo: .5, env: 2.1, key: 4.2, head: 1, tail: .6, bloom: .11, streak: .3, warm: .15, dust: 0, glass: .6, hand: .3, fix: 0 };
 const SHOTS = [
   { act: 0, look: { ...NIGHT, title: 0, tk: 1, fov: 19, l2: 4.5, l0: 1.7, l1: 1.7, side: .5, sideY: 1.6, hs: 11, hy: 1.6, haze: .34, fix: 0, ty: .9, sy: .02, h: 2.9, refl: .6, l3: 1.6, env: .16 }, k: [[0, { yaw: -90, pitch: 1.4, w: 8.8 }], [1.25, { yaw: -83, pitch: 2.4, w: 7.2, tk: .9 }]] },
   { act: 0, look: { ...NIGHT, fit: 0, dist: 2.5, fov: 22, ap: .5, haze: .12, fix: 0, l0: 2.2, l2: 1.6, l1: 2.2, hand: .5 }, k: [[1.25, { yaw: 28, pitch: 9, tx: .66, ty: .56, tz: 1.75, lx: -2.6 }], [1.75, { yaw: 40, pitch: 7, lx: 2.2, head: .6 }]] },

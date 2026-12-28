@@ -1,6 +1,7 @@
 // Cenários. Céu do amanhecer, túnel de estrada, chão molhado, letreiros, névoa e poeira.
 import * as THREE from 'three';
 import { U } from './materials.js';
+import { SALT } from './effects.js';
 
 const NOISE = `float h2(vec2 p){p=fract(p*vec2(127.31,311.77));p+=dot(p,p+34.45);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
@@ -9,10 +10,10 @@ export const SUN = new THREE.Vector3(Math.sin(-2.36), .043, Math.cos(-2.36)).nor
 
 // Céu desenhado uma vez numa textura panorâmica, depois serve de fundo e de luz
 export function bakeSky(renderer) {
-  const rt = new THREE.WebGLRenderTarget(4096, 2048, { type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping });
+  const rt = new THREE.WebGLRenderTarget(4096, 2048, { type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
   const m = new THREE.ShaderMaterial({ uniforms: { sun: { value: SUN } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: NOISE + `varying vec2 u;uniform vec3 sun;
     vec3 sky(vec3 d){float y=max(d.y,0.),c=max(dot(normalize(d.xz),normalize(sun.xz)),-1.)*.5+.5,s=max(dot(d,sun),0.);float n=pow(c,3.);
-      vec3 hz=mix(vec3(.30,.235,.30),vec3(1.25,.50,.20),n);vec3 mid=mix(vec3(.13,.145,.25),vec3(.50,.30,.32),n);vec3 up=vec3(.022,.042,.105);
+      vec3 hz=mix(vec3(.30,.235,.30),vec3(1.25,.50,.20),n);vec3 mid=mix(vec3(.150,.135,.27),vec3(.52,.29,.34),n);vec3 up=vec3(.050,.047,.130);
       vec3 k=mix(hz,mid,smoothstep(0.,.17,y));k=mix(k,up,smoothstep(.08,.72,y));
       k+=vec3(1.5,.55,.16)*pow(s,14.)*.7+vec3(2.4,1.1,.4)*pow(s,130.)*1.3;
       return k;}
@@ -35,16 +36,16 @@ const LAMPS = `vec3 lamps(vec3 p){ // duas fileiras de luminárias, período de 
   vec3 c=vec3(0.);float z=abs(fract((p.z+uPh)/6.)-.5)*6.;float g=exp(-max(z-1.2,0.)*max(z-1.2,0.)*mix(.22,.05,uSm));
   for(int i=0;i<2;i++){float x=i==0?-1.7:1.7;vec2 d=vec2(p.x-x,p.y-4.55);c+=1./(.55+dot(d,d)*.62)*mix(g,.6,uSm*.5);}return c;}`;
 
-export function buildTunnel() {
-  const u = { uPh: { value: 0 }, uSm: { value: 0 }, uK: { value: 0 }, uRail: { value: new THREE.Color('#ff3b14') }, uLamp: { value: new THREE.Color('#ffd9b0') } };
+export function buildTunnel(noise) {
+  const u = { uN: { value: noise }, uPh: { value: 0 }, uSm: { value: 0 }, uK: { value: 0 }, uRail: { value: new THREE.Color('#ff3b14') }, uLamp: { value: new THREE.Color('#ffd9b0') } };
   const geo = new THREE.CylinderGeometry(6.3, 6.3, 240, 56, 1, true, 0, Math.PI); geo.rotateX(Math.PI / 2); geo.rotateZ(Math.PI / 2 * 0);
   { const p = geo.attributes.position; let lo = 1e9; for (let i = 0; i < p.count; i++) lo = Math.min(lo, p.getY(i)); if (lo < -1) { geo.rotateZ(-Math.PI / 2); lo = 1e9; for (let i = 0; i < p.count; i++) lo = Math.min(lo, p.getY(i)); if (lo < -1) geo.rotateZ(Math.PI); } for (let i = 0; i < p.count; i++) p.setY(i, Math.max(0, p.getY(i)) * .82); p.needsUpdate = true; }
   const wall = new THREE.Mesh(geo, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: u, vertexShader: 'varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
-    fragmentShader: NOISE + `uniform float uPh,uSm,uK;uniform vec3 uRail,uLamp;varying vec3 p;` + LAMPS + `void main(){
+    fragmentShader: `uniform sampler2D uN;uniform float uPh,uSm,uK;uniform vec3 uRail,uLamp;varying vec3 p;` + LAMPS + `void main(){
       vec2 w=vec2(p.z+uPh,p.y);float ang=atan(p.y,abs(p.x));float blur=uSm;
-      float n=mix(fbm(vec2(w.x*.9,ang*7.)),fbm(vec2(w.x*.05,ang*7.)),blur);
+      vec4 A=texture2D(uN,vec2(w.x*.1125,ang*.875)),F=texture2D(uN,vec2(w.x*.55,ang*4.));float n=mix(A.r+(F.r-.48)*.35,texture2D(uN,vec2(w.x*.006,ang*.875)).r,blur);
       float seam=(1.-smoothstep(.0,.05+blur*.5,abs(fract(w.x/3.)-.5)*3.))*(1.-blur*.85);
-      vec3 base=vec3(.105,.10,.098)*(.55+n*.9)*(1.-seam*.6);
+      vec3 base=vec3(.105,.10,.098)*(.55+n*.9)*(1.-seam*.6)*(1.+(A.a*.8+F.a*1.3)*(1.-blur));
       float low=1.-smoothstep(1.55,1.6,p.y);base=mix(base,vec3(.028,.03,.034),low*.85);
       vec3 c=base*lamps(p)*uLamp*4.2;
       c+=uRail*(1.-smoothstep(.025,.06,abs(p.y-1.62)))*2.6;c+=uRail*exp(-abs(p.y-1.62)*3.2)*.05;
@@ -53,42 +54,65 @@ export function buildTunnel() {
   // luminárias
   const n = 26, lg = new THREE.InstancedBufferGeometry(), b = new THREE.PlaneGeometry(.34, 3.0); b.rotateX(Math.PI / 2); lg.index = b.index; lg.setAttribute('position', b.attributes.position); const a = new Float32Array(n * 2 * 2); for (let i = 0; i < n * 2; i++) a.set([i % 2 ? 1.7 : -1.7, Math.floor(i / 2)], i * 2); lg.setAttribute('aI', new THREE.InstancedBufferAttribute(a, 2)); lg.instanceCount = n * 2;
   const lamp = new THREE.Mesh(lg, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: u, vertexShader: 'attribute vec2 aI;uniform float uPh;varying float d;void main(){float z=mod(aI.y*6.-uPh+3.,156.)-78.;vec4 w=vec4(position.x+aI.x,4.62,position.z+z,1.);d=abs(z);gl_Position=projectionMatrix*viewMatrix*w;}', fragmentShader: 'uniform vec3 uLamp;uniform float uK;varying float d;void main(){gl_FragColor=vec4(uLamp*9.*uK*exp(-d*.014),1.);}' })); lamp.frustumCulled = false;
-  const ex = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;uniform float k;void main(){float r=length(u);float a=exp(-r*r*5.);gl_FragColor=vec4(vec3(1.,.74,.5)*(a*3.+exp(-r*r*46.)*22.)*k,min(1.,a*1.1)*min(k*3.,1.)*(1.-smoothstep(.55,1.,r)));}' })); ex.rotation.y = Math.PI; ex.renderOrder = 2;
+  const ex = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;uniform float k;void main(){float r=length(u);float a=exp(-r*r*5.);gl_FragColor=vec4(vec3(1.,.74,.5)*(a*2.4+exp(-r*r*20.)*9.+exp(-r*r*70.)*14.)*k,min(1.,a*1.1)*min(k*3.,1.)*(1.-smoothstep(.55,1.,r)));}' })); ex.rotation.y = Math.PI; ex.renderOrder = 2;
   const g = new THREE.Group(); g.add(wall, lamp, ex); g.visible = false;
   return { g, set(k, ph, sm, exit) { g.visible = k > .005; u.uK.value = k; u.uPh.value = ph; u.uSm.value = sm; const z = 95 * Math.pow(1 - exit, 1.6) + 9; ex.position.set(0, 2.3, z); ex.scale.setScalar(16); ex.material.uniforms.k.value = exit > 0 ? .25 + exit * 1.2 : 0; ex.visible = exit > .001; } };
 }
 
-export function buildFloor(reflTex) {
-  const u = { t: { value: reflTex }, res: { value: new THREE.Vector2(1, 1) }, uPh: { value: 0 }, uSm: { value: 0 }, uTun: { value: 0 }, uSalt: { value: 0 }, uRefl: { value: 1 }, uLod: { value: 1.6 }, uLamp: { value: new THREE.Color('#ffd9b0') }, uRail: { value: new THREE.Color('#ff3b14') }, uStrips: U.uStrips, uStripC: U.uStripC, sT: { value: null }, uSh: { value: 1 }, uHeadK: { value: 0 }, uEx: { value: 0 }, uTime: U.uTime };
+export function buildFloor(reflTex, salt, pile) {
+  const u = { ...salt, uPile: { value: pile }, uSM: { value: null }, uSMx: { value: new THREE.Matrix4() }, uSunD: { value: SUN }, uTx: { value: .8 }, t: { value: reflTex }, res: { value: new THREE.Vector2(1, 1) }, uPh: { value: 0 }, uSm: { value: 0 }, uTun: { value: 0 }, uSalt: { value: 0 }, uRefl: { value: 1 }, uLod: { value: 1.6 }, uLamp: { value: new THREE.Color('#ffd9b0') }, uRail: { value: new THREE.Color('#ff3b14') }, uStrips: U.uStrips, uStripC: U.uStripC, sT: { value: null }, uSh: { value: 1 }, uHeadK: { value: 0 }, uEx: { value: 0 }, uTime: U.uTime };
   const m = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.ShaderMaterial({ uniforms: u, vertexShader: 'varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
-    fragmentShader: NOISE + `uniform sampler2D t,sT;uniform vec2 res;uniform float uPh,uSm,uTun,uSalt,uRefl,uLod,uSh,uHeadK,uTime,uEx;uniform vec3 uLamp,uRail;uniform vec4 uStrips[4],uStripC[4];varying vec3 p;` + LAMPS + `
+    fragmentShader: `uniform sampler2D t,sT,uPile;uniform sampler2DShadow uSM;uniform mat4 uSMx;uniform vec2 res;uniform float uPh,uSm,uTun,uSalt,uRefl,uLod,uSh,uHeadK,uTime,uEx,uTx;uniform vec3 uLamp,uRail,uSunD;uniform vec4 uStrips[4],uStripC[4];varying vec3 p;` + SALT + LAMPS + `
+    float ign(vec2 q){return fract(52.9829189*fract(dot(q,vec2(.06711056,.00583715))));}
+    float h2(vec2 q){q=fract(q*vec2(127.31,311.77));q+=dot(q,q+34.45);return fract(q.x*q.y);}
     float cell(vec2 q){vec2 i=floor(q),f=fract(q);float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),o=vec2(h2(i+g),h2(i+g+17.));float d=length(g+o-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return b-a;}
+    // Sombra do carro, cinco leituras filtradas. A borda abre conforme se afasta de quem a projeta
+    float sun(vec3 q){float s=1.-texture2D(uPile,q.xz/240.+.5,.6).r;vec4 k=uSMx*vec4(q,1.);if(abs(k.x-.5)>.5||abs(k.y-.5)>.5||k.z>1.)return s;
+      float far=clamp((dot(q.xz,-normalize(uL.xz))-.6)*.35,0.,3.),r=(1.6+far*7.)/2048.,a=ign(gl_FragCoord.xy)*6.283,c=0.;
+      for(int i=0;i<5;i++){float f=float(i),d=sqrt((f+.5)/5.)*r;c+=texture(uSM,vec3(k.xy+vec2(cos(a+f*2.4),sin(a+f*2.4))*d,k.z-.0012));}return s*c*.2;}
+    // Rastro dos pneus. x presença, y altura do desenho da banda, z inclinação da borda
+    vec3 track(vec2 q,float fade){if(q.y>-1.1)return vec3(0.);float bend=(texture2D(uN,vec2(q.y*.004,.37)).r-.48)*3.*smoothstep(-5.,-30.,q.y),x=q.x-bend,s=sign(x);x=abs(x)-uTx;float W=.165,on=smoothstep(-1.1,-1.7,q.y)*fade;
+      float inn=smoothstep(W,W-.025,abs(x)),zz=fract(q.y*7.+abs(x)*5.),tr=smoothstep(.0,.12,zz)*smoothstep(.62,.5,zz)*(1.-smoothstep(.018,.008,abs(abs(x)-.07)));
+      return vec3(inn*on,tr*inn*on,s*sign(x)*smoothstep(.05,.0,abs(abs(x)-W))*on);}
     void main(){
       vec2 uv=gl_FragCoord.xy/res;uv.x=1.-uv.x;vec3 v=cameraPosition-p;float D=length(v);v/=D;float fr=pow(1.-max(v.y,0.),4.);
-      vec2 w=vec2(p.x,p.z+uPh);float dist=length(p.xz);
-      float wet,lod;vec3 base;vec2 off=vec2(0.);
+      vec2 w=vec2(p.x,p.z+uPh);float wet,lod;vec3 base;vec2 off=vec2(0.);vec3 add=vec3(0.);float sh=0.;if(abs(p.x)<2.1&&abs(p.z)<3.5)sh=texture2D(sT,vec2(p.x/4.2+.5,.5-p.z/7.)).r*uSh;
       if(uSalt>.5){
-        // lâmina de água sobre sal
-        float nr=exp(-D*.05);vec2 rp=p.xz*vec2(1.2,3.2);float r=vn(rp+uTime*.12)+vn(rp*2.1-uTime*.1)*.5-.75;off=vec2(r*.002,r*.007)*nr;
-        float e=D<34.?cell(p.xz*.62+vn(p.xz*.8)*.35):.2;float crust=(1.-smoothstep(.015,.075,e))*smoothstep(34.,9.,D)*smoothstep(.35,.62,vn(p.xz*.23+4.));
-        wet=mix(.9,.35,crust);wet*=mix(.62,1.,fr);lod=.4+crust*2.;base=vec3(.30,.215,.21)*(.35+crust*1.1);
+        // Três escalas do mesmo ruído. Larga para a cor, média para a borda das placas, fina para o grão
+        vec2 q=p.xz;vec4 a=texture2D(uN,q/97.),b=texture2D(uN,q/15.+.31),f=texture2D(uN,q/1.9);float nr=exp(-D*.05),near=smoothstep(46.,8.,D);
+        float e=D<34.?cell(q*.62+(b.rg-.48)*1.2):.3,ridge=(1.-smoothstep(.01,.07,e))*smoothstep(34.,9.,D)*smoothstep(.36,.6,b.g);
+        float salt=smoothstep(.485,.56,a.r*.5+b.r*.5+(f.r-.48)*.10-.05*smoothstep(9.,2.5,length(q)));salt=max(salt,ridge*.85);
+        vec3 tk=track(q,smoothstep(-46.,-14.,q.y)*(.25+.75*smoothstep(40.,16.,D)));
+        // Normal a partir da altura, em duas escalas, sumindo com a distância
+        vec2 sl=(b.ba*.55+f.ba*.8*near)*salt+vec2(tk.z*.9*near,(tk.y-.4)*tk.x*.35*near);vec3 n=normalize(vec3(-sl.x,1.,-sl.y));
+        float rip=texture2D(uN,q*vec2(.10,.27)+uTime*.011).r+texture2D(uN,q*vec2(.23,.55)-uTime*.009).r-.96;off=vec2(rip*.005,rip*.014)*nr+n.xz*vec2(-.012,.022)*nr;
+        float rough=mix(.10+.10*a.g,.85,salt);rough=mix(rough,.45,tk.x*.7);
+        float S=sun(p);vec3 alb=vec3(.84,.79,.77)*(.62+.42*a.g+.34*f.r)*(1.-tk.x*.28)*(1.-tk.y*.18);
+        vec3 amb=skyL(vec3(-.3,.9,-.3),6.)*vec3(.72,.78,1.24)*1.05*(1.-sh*.75);
+        vec3 lit=alb*(sss(n,v,S)*.42+amb);
+        base=mix(lit*.30,lit,salt);                       // sob a lâmina de água o sal escurece
+        add=uSunC*ggx(n,v,uSunD,max(rough,.16))*schlick(dot(n,v),.03)*S*1.1;
+        add+=skyL(reflect(-v,n),rough*6.)*schlick(dot(n,v),.04)*salt*.42;
+        add+=uSunC*glint(q*62.,v,length(fwidth(q*62.)))*salt*S*.55*near;
+        wet=.92*mix(.60,1.,fr)*(1.-salt*.94)*(1.-tk.x*.45);lod=.35+rough*2.;
       } else {
-        float n=mix(fbm(w*vec2(.55,.42)),fbm(vec2(w.x*.9,w.y*.03)),uSm);float pud=smoothstep(.40,.60,n);
-        float fine=mix(vn(w*vec2(26.,22.)),vn(vec2(w.x*26.,w.y*.4)),max(uSm,smoothstep(8.,20.,D)));
-        off=vec2(0.,(fine-.5)*.012*(1.-pud*.8));
+        vec4 A=texture2D(uN,w*vec2(.069,.0525)),B=texture2D(uN,vec2(w.x*.1125,w.y*.0038));vec4 F=texture2D(uN,w*.62);vec3 tk=track(p.xz,.8*uTun);
+        float n=mix(A.r,B.r,uSm)+(F.r-.48)*.10*(1.-uSm);float pud=smoothstep(.40,.58,n)*(1.-tk.x*.55);
+        float fine=mix(F.r+(F.g-.48)*.8,texture2D(uN,vec2(w.x*3.2,w.y*.05)).r,max(uSm,smoothstep(8.,20.,D)));fine=clamp((fine-.48)*2.2+.5,0.,1.);
+        vec2 sl=(A.ba*.3+F.ba)*(1.-uSm)*(1.-pud*.85)*smoothstep(26.,5.,D);off=vec2(-sl.x*.010,(fine-.5)*.012*(1.-pud*.8)+sl.y*.022);
         wet=mix(.32,.95,pud)*mix(.35,1.,fr);lod=mix(3.6,.9,pud);
-        float pool=0.;vec3 pc=vec3(0.);for(int i=0;i<4;i++){vec2 q=max(abs(p.xz-uStrips[i].xy)-uStrips[i].zw,0.);pc+=uStripC[i].rgb*uStripC[i].a*exp(-dot(q,q)*.24)*min(1.,uStrips[i].z*uStrips[i].w*.7);}
-        base=vec3(.017,.018,.02)*(.75+fine*.35)*(1.-pud*.55)*pc;
+        vec3 pc=vec3(0.);for(int i=0;i<4;i++){vec2 q=max(abs(p.xz-uStrips[i].xy)-uStrips[i].zw,0.);pc+=uStripC[i].rgb*uStripC[i].a*exp(-dot(q,q)*.24)*min(1.,uStrips[i].z*uStrips[i].w*.7);}
+        base=vec3(.017,.018,.02)*(.75+fine*.35)*(1.-pud*.55)*pc*(1.+sl.x*.6);
         if(uTun>0.){vec3 lp=lamps(vec3(p.x,.0,p.z));vec3 asp=vec3(.055,.054,.056)*(.55+fine*.8)*(1.-pud*.5);
           float ln=smoothstep(.07,.05,abs(abs(p.x)-3.1))+smoothstep(.06,.04,abs(p.x-0.))*step(.5,fract(w.y/7.))*step(.8,abs(p.x)+1.)*(1.-uSm*.55);
-          asp=mix(asp,vec3(.5,.47,.42),ln*.8);float hd=uHeadK*exp(-pow(max(0.,abs(p.x)-.9-(p.z-2.)*.10),2.)*1.1)*smoothstep(2.1,4.,p.z)*exp(-(p.z-2.)*.085);
-          base=(asp*lp*uLamp*3.4+asp*vec3(1.,.97,.9)*hd*2.6)*uTun;float zE=95.*pow(1.-uEx,1.6)+9.;base+=vec3(1.,.70,.42)*step(.001,uEx)*(.08+uEx*uEx*1.6)*exp(-max(0.,zE-p.z)*mix(.10,.16,uEx))*exp(-p.x*p.x*.045)*(.7+fine*.5);}
+          asp=mix(asp,vec3(.5,.47,.42)*(.7+.6*fine),ln*.8);float hd=uHeadK*exp(-pow(max(0.,abs(p.x)-.9-(p.z-2.)*.10),2.)*1.1)*smoothstep(2.1,4.,p.z)*exp(-(p.z-2.)*.085);
+          base=(asp*lp*uLamp*3.4+asp*vec3(1.,.97,.9)*hd*3.4)*uTun;float zE=95.*pow(1.-uEx,1.6)+9.;base+=vec3(1.,.70,.42)*step(.001,uEx)*(.08+uEx*uEx*1.6)*exp(-max(0.,zE-p.z)*mix(.10,.16,uEx))*exp(-p.x*p.x*.045)*(.7+fine*.5);}
       }
       vec3 r=vec3(0.);float px_=(1.+lod*2.2);
       for(int i=0;i<6;i++){float a=float(i)*2.4+.5,q=sqrt((float(i)+.5)/6.)*px_;r+=textureLod(t,uv+off+vec2(cos(a),sin(a)*1.9)*q/res,lod*uLod*.55).rgb;}r/=6.;
-      float sh=0.;if(abs(p.x)<2.1&&abs(p.z)<3.5)sh=texture2D(sT,vec2(p.x/4.2+.5,.5-p.z/7.)).r*uSh;
-      vec3 c=base*(1.-sh*.95)+r*wet*uRefl*(1.-sh*.35);
+      vec3 c=base*(1.-sh*(uSalt>.5?.65:.95))+r*wet*uRefl*(1.-sh*.35)+add;
       if(uSalt<.5)c*=uTun>0.?exp(-D*.012):1.-smoothstep(16.,46.,D);
+      else c=mix(c,skyL(vec3(-v.x,.03,-v.z),3.),(1.-exp(-D*.0062))*.9); // névoa com a cor do próprio céu
       gl_FragColor=vec4(c,1.);}` })); m.rotation.x = -Math.PI / 2; m.frustumCulled = false; return { mesh: m, u };
 }
 

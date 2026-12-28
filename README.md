@@ -45,6 +45,23 @@ São sete atos e um ateliê, com cortes secos entre os planos. Role no seu ritmo
 
 Feito com three.js, GSAP e Lenis, em JavaScript puro e sem etapa de build.
 
+## Os doze efeitos
+
+![Salar](docs/salar.jpg)
+
+1. **Ruído procedural.** Uma textura de cinco oitavas, gerada no início e sem emenda, usada em três escalas no sal, no asfalto e no concreto. O mesmo ruído deposita sal fino na lataria.
+2. **Mapa de normais.** Relevo do sal em duas escalas e rastro dos pneus com o desenho da banda, sem geometria extra.
+3. **Mapa de rugosidade.** Água, vidro, pintura, sal e borracha respondem à luz cada um do seu jeito, com GGX e fresnel de Schlick.
+4. **Oclusão de ambiente.** Em espaço de tela e meia resolução, com oito amostras em espiral, e sombra de contato embaixo do carro.
+5. **Céu HDRI.** Uma única textura de ponto flutuante serve de fundo, de névoa e de reflexo.
+6. **Sombras suaves.** Mapa de 2048 com cinco leituras. A sombra comprida puxa para o azul violeta.
+7. **Reflexo planar.** O salar reflete a cena por uma câmera espelhada, com placas de sal que não refletem.
+8. **Dispersão de luz.** O sol atravessa os montes de sal, acende a crista e faz os cristais piscarem.
+9. **Partículas.** As rodas de trás levantam água no túnel e o ar do salar carrega poeira de sal.
+10. **Luz volumétrica.** Fachos nos faróis e raios de sol que somem quando algo passa na frente.
+11. **Desfoque de movimento.** Por pixel, a partir da profundidade, com o carro sempre nítido. A lente abre com a velocidade.
+12. **Correção de cor.** Curva ACES, sombras no violeta, altas luzes no âmbar, brilho, vinheta e grão.
+
 ## Rodar no computador
 
 ```
