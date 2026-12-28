@@ -46,7 +46,7 @@ export async function createStage(canvas, titles, onProgress) {
   const key = new THREE.DirectionalLight('#ffffff', 0); scene.add(key);
 
   /* Modelo, com progresso real em bytes */
-  const lo = small, url = `./assets/valkyrie-${lo ? 'lo' : 'hi'}.glb`, sizeOf = lo ? 4205964 : 8190452;
+  const lo = small, url = new URL(`../../assets/valkyrie-${lo ? "lo" : "hi"}.glb`, import.meta.url).href, sizeOf = lo ? 4205964 : 8190452;
   const res = await fetch(url); if (!res.ok) throw new Error('Modelo indisponível, código ' + res.status);
   const chunks = []; let got = 0; const rd = res.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; chunks.push(value); got += value.length; onProgress(Math.min(.9, got / sizeOf * .9)); }
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await new Blob(chunks).arrayBuffer(), '');

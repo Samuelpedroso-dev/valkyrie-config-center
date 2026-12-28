@@ -1,1 +1,81 @@
-<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8"><title>Valkyrie, v2</title><meta http-equiv="refresh" content="0;url=../"><a href="../">Abrir o filme</a></html>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Valkyrie, um filme de rolagem</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Um curta em 3D conduzido pela rolagem. O Aston Martin Valkyrie, da noite ao amanhecer. Projeto conceitual.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Valkyrie, um filme de rolagem">
+<meta property="og:description" content="Um curta em 3D conduzido pela rolagem. Da noite ao amanhecer.">
+<meta property="og:image" content="https://samuelpedroso-dev.github.io/valkyrie-config-center/docs/aurora.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 fill=%27%23000%27/%3E%3Crect y=%2714%27 x=%274%27 width=%2724%27 height=%274%27 fill=%27%23ff4a1c%27/%3E%3C/svg%3E">
+<link rel="preload" href="../assets/anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./css/site.css?b=3">
+<script type="importmap">{"imports":{
+"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+"gsap":"https://cdn.jsdelivr.net/npm/gsap@3.15.1/index.js",
+"lenis":"https://cdn.jsdelivr.net/npm/lenis@1.3.32/dist/lenis.mjs",
+"./js/stage.js":"./js/stage.js?b=3",
+"./js/materials.js":"./js/materials.js?b=3",
+"./js/score.js":"./js/score.js?b=3",
+"./js/flow.js":"./js/flow.js?b=3",
+"./js/post.js":"./js/post.js?b=3",
+"./js/world.js":"./js/world.js?b=3"
+}}</script>
+</head>
+<body class="loading">
+<div id="load" role="status"><p id="lw" aria-hidden="true">VALKYRIE</p><p id="lm">Preparando a projeção</p></div>
+
+<main>
+<section id="film" aria-label="Filme">
+ <div id="set">
+  <canvas id="gl" aria-label="Cena 3D com o Aston Martin Valkyrie"></canvas>
+  <div id="veil" aria-hidden="true"></div>
+  <svg id="wires" aria-hidden="true"></svg><div id="spots" aria-hidden="true"></div>
+
+  <div id="caps">
+    <div class="cap open" data-a="-1" data-b=".95"><h1>Um curta em 3D, da noite ao amanhecer.</h1><p class="or">Role no seu ritmo ou</p><button id="watch" class="btn"><span>Assistir ao filme</span></button></div>
+    <p class="cap big" data-a="1.27" data-b="1.74">Cada linha</p>
+    <p class="cap big" data-a="1.77" data-b="2.19">existe para</p>
+    <p class="cap big" data-a="2.22" data-b="2.62">domar o ar.</p>
+    <div class="cap" data-a="2.95" data-b="4.1"><h2 class="vh">Ar</h2><p>O vento entra pela frente, acelera por baixo e puxa o carro contra o asfalto.</p></div>
+    <div class="fact" data-a="3.1" data-b="4.85"><b>1.100</b><span>kg de carga a 220 km/h</span></div>
+    <div class="cap" data-a="5.55" data-b="6.5"><h2 class="vh">Corpo</h2><p>Uma casca fina de carbono sobre um esqueleto que tem o motor como osso.</p></div>
+    <div class="cap" data-a="6.85" data-b="8"><h2 class="vh">Coração</h2><p>Doze cilindros, nenhum turbo. Feito pela Cosworth, com 206 kg.</p></div>
+    <div class="fact" data-a="6.85" data-b="8"><b id="rpm">0</b><span>rpm</span></div>
+    <div class="cap" data-a="8.3" data-b="8.85"><h2 class="vh">Dentro</h2><p>A entrada é pelo teto.</p></div>
+    <div class="cap" data-a="9.05" data-b="10.02"><p>O painel cabe no volante. Duas telas fazem o papel dos retrovisores.</p></div>
+    <div class="fact ign" data-a="9.05" data-b="10.02"><button id="ign" class="btn"><i></i><span>Segure para dar a partida</span></button></div>
+    <div class="cap" data-a="10.35" data-b="12.5"><h2 class="vh">Fuga</h2><p>Sete marchas até o fim do túnel.</p></div>
+    <div class="fact speed" data-a="10.2" data-b="12.7"><b id="kmh">0</b><span>km/h <i id="gear">1ª</i></span></div>
+    <div class="cap" data-a="13.15" data-b="13.95"><h2 class="vh">Aurora</h2><p>Do outro lado, silêncio.</p></div>
+  </div>
+
+  <form id="atl" aria-label="Ateliê" onsubmit="return false"></form>
+  <div id="cut" aria-hidden="true"></div>
+ </div>
+</section>
+
+<footer id="cred"><div class="roll">
+  <p class="rt">VALKYRIE</p>
+  <dl><div><dt>Direção e código</dt><dd><a href="https://linkedin.com/in/samuelpedroso">Samuel Pedroso</a></dd></div>
+  <div><dt>Elenco</dt><dd>Aston Martin Valkyrie, 2022</dd></div>
+  <div><dt>Modelo 3D</dt><dd><a href="https://sketchfab.com/3d-models/aston-martin-valkyrie-1ffd7998ae1f4b8ba5a74d8a74b598e2">chiwei</a>, a partir do original da Casacade Models, sob <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Peças separadas, texturas comprimidas e materiais refeitos.</dd></div>
+  <div><dt>Som e trilha</dt><dd>Sintetizados no navegador, sem nenhum arquivo de áudio</dd></div>
+  <div><dt>Ferramentas</dt><dd>three.js, GSAP e Lenis</dd></div>
+  <div><dt>Código aberto</dt><dd><a href="https://github.com/Samuelpedroso-dev/valkyrie-config-center">GitHub</a></dd></div>
+  <div><dt>Versão anterior</dt><dd><a href="../v1/">Configurador, v1</a></dd></div></dl>
+  <p class="nt">Projeto conceitual de fã, sem vínculo com a Aston Martin. A velocidade máxima é uma estimativa.</p>
+  <button class="btn" data-go="0"><span>Ver de novo</span></button>
+</div></footer>
+</main>
+
+<header class="bar" id="bt"><a href="#film" class="wm" data-go="0">VALKYRIE</a><div class="r"><button id="snd" aria-pressed="false">Som desligado</button><button id="ix" aria-expanded="false" aria-controls="idx">Atos</button></div></header>
+<div class="bar" id="bb"><button id="play" aria-label="Assistir"><svg viewBox="0 0 20 20"><path class="p" d="M5 3.2v13.6L16.5 10z"/><path class="q" d="M5 3h3.6v14H5zM11.4 3H15v14h-3.6z"/></svg></button><div id="tl" role="slider" tabindex="0" aria-label="Posição no filme" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="tf"></i></div><span id="an">Abertura</span></div>
+<nav id="idx" aria-hidden="true" aria-label="Atos"></nav>
+<script type="module" src="./js/main.js?b=3"></script>
+</body></html>
