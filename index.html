@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Valkyrie Config Center</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Configurador 3D cinematográfico do Aston Martin Valkyrie. Projeto conceitual.">
+<meta property="og:title" content="Valkyrie Config Center">
+<meta property="og:description" content="Configurador 3D cinematográfico do Aston Martin Valkyrie. Projeto conceitual.">
+<meta property="og:image" content="https://samuelpedroso-dev.github.io/valkyrie-config-center/docs/velocidade.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%279%27 fill=%27%230c0d0f%27/%3E%3Cpath d=%27M18 5 8 18h7l-1 9 10-13h-7z%27 fill=%27%23c4e538%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./css/site.css">
+<script type="importmap">{"imports":{
+"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+"gsap":"https://cdn.jsdelivr.net/npm/gsap@3.15.1/index.js",
+"gsap/SplitText":"https://cdn.jsdelivr.net/npm/gsap@3.15.1/SplitText.js",
+"lenis":"https://cdn.jsdelivr.net/npm/lenis@1.3.32/dist/lenis.mjs"
+}}</script>
+</head>
+<body class="loading">
+
+<div id="loader" role="status" aria-live="polite">
+  <div class="l-top"><b>Car.</b><span id="l-msg">Trazendo o carro para o estúdio</span></div>
+  <div class="l-num"><span id="l-n">0</span></div>
+  <div class="l-bar"><i id="l-b"></i></div>
+</div>
+
+<header id="top">
+  <a class="logo" href="#inicio" data-go="0"><b>Car.</b><span>Cars Config<br>Center</span></a>
+  <nav id="nav" aria-label="Cenas"><i class="pill" aria-hidden="true"></i>
+    <button data-go="0">Modelo</button><button data-go="1">Aerodinâmica</button><button data-go="2">Engenharia</button><button data-go="3">Cockpit</button><button data-go="4">Velocidade</button><button data-go="5">Configurar</button>
+  </nav>
+  <div class="tools">
+    <button id="snd" class="ic" aria-pressed="false" aria-label="Som do motor"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10z"/><path class="w" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg></button>
+    <button id="mn" class="ic" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu"><svg viewBox="0 0 24 24"><path class="a" d="M5 9h14"/><path class="b" d="M5 15h14"/></svg></button>
+  </div>
+</header>
+
+<div id="menu" aria-hidden="true"><ol>
+  <li><button data-go="0"><span>Modelo</span></button></li><li><button data-go="1"><span>Aerodinâmica</span></button></li><li><button data-go="2"><span>Engenharia</span></button></li><li><button data-go="3"><span>Cockpit</span></button></li><li><button data-go="4"><span>Velocidade</span></button></li><li><button data-go="5"><span>Configurar</span></button></li>
+</ol></div>
+
+<main>
+<section id="story">
+ <div id="stage">
+  <div id="bg" aria-hidden="true"><div class="halo"></div><div class="ghost g1">VENTO</div><div class="ghost g2">V12</div><div class="ghost g4"><span id="kmh">0</span></div></div>
+  <canvas id="gl" aria-label="Modelo 3D do Aston Martin Valkyrie. Arraste para girar."></canvas>
+  <div id="vig" aria-hidden="true"></div>
+  <svg id="wires" aria-hidden="true"></svg>
+  <div id="spots"></div>
+
+  <!-- Cena 0 -->
+  <div class="scene s0" id="inicio">
+    <div class="ttl"><h1>Aston Martin</h1><p>Valkyrie 2022</p></div>
+    <div class="tabs" role="tablist" aria-label="Pontos de vista" id="tabs"></div>
+    <aside class="power"><div class="pt"><svg viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10.5 21 19 10h-6.5z"/></svg><span>Potência sem concessões</span></div><p>Engenharia de Fórmula 1 com placa, farol e lugar para dois.</p>
+      <button class="more" data-go="2"><span>Ver o motor</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></aside>
+    <div class="low">
+      <div class="lh"><h2>Destaques</h2><div class="cols"><span id="pname">Obsidiana</span><div class="sw" id="sw0" role="radiogroup" aria-label="Cor da pintura"></div></div></div>
+      <div class="feats"><div class="arr"><button id="fp" class="ic" aria-label="Anteriores"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><button id="fn" class="ic" aria-label="Próximos"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div><div class="track" id="track" tabindex="0" aria-label="Destaques técnicos"></div></div>
+    </div>
+  </div>
+
+  <!-- Cena 1 -->
+  <div class="scene s1"><div class="txt l"><h2 data-split>O ar trabalha para o chão</h2><p data-fade>Dois túneis Venturi correm ao lado do cockpit. O vento entra pela frente, acelera por baixo e puxa o carro contra o asfalto.</p></div>
+    <dl class="nums r"><div data-fade><dt>Carga aerodinâmica</dt><dd><b data-n="1100">0</b> kg</dd></div><div data-fade><dt>Alcançada a</dt><dd><b data-n="220">0</b> km/h</dd></div><div data-fade><dt>Acima disso</dt><dd class="s">Asas ativas mantêm o limite</dd></div></dl>
+    <div class="legend" data-fade><i></i><span>Ar lento</span><span>Ar acelerado</span></div></div>
+
+  <!-- Cena 2 -->
+  <div class="scene s2"><div class="txt l"><h2 data-split>Desmontado em pleno ar</h2><p data-fade>A carenagem sobe, o teto flutua e a estrutura aparece. O V12 não fica preso ao chassi, ele faz parte da estrutura que sustenta a traseira.</p></div></div>
+  <div class="scene s2b"><div class="txt l"><h2 data-split>Doze cilindros, sem turbo</h2><p data-fade>Construído pela Cosworth. Pesa 206 kg e gira até 11.100 rpm.</p>
+      <dl class="mini" data-fade><div><dt>V12</dt><dd>1.000 bhp</dd></div><div><dt>Elétrico</dt><dd>160 bhp</dd></div><div><dt>Torque total</dt><dd>900 Nm</dd></div></dl></div>
+    <div class="rev" data-fade><svg id="tach" viewBox="0 0 240 240" aria-hidden="true"></svg><div class="rr"><b id="rpm">0</b><span>rpm</span></div><button id="hold"><span>Segure para acelerar</span></button></div></div>
+
+  <!-- Cena 3 -->
+  <div class="scene s3"><div class="txt l"><h2 data-split>As portas sobem com o teto</h2><p data-fade>A entrada é por cima. Você desce para o banco como quem entra num monoposto.</p></div></div>
+  <div class="scene s3b"><div class="txt l"><h2 data-split>Tudo no volante</h2><p data-fade>O painel é a tela do volante, que sai para facilitar a entrada. Duas telas laterais mostram as câmeras que substituem os retrovisores.</p></div></div>
+
+  <!-- Cena 4 -->
+  <div class="scene s4"><div class="txt l"><h2 data-split>Pé embaixo</h2><p data-fade>Sete marchas, tração traseira e um limite que chega aos 402 km/h estimados.</p></div>
+    <div class="gears" data-fade aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span></div></div>
+
+  <!-- Cena 5 -->
+  <div class="scene s5"><div class="txt l"><h2 data-split>Agora é o seu</h2><p data-fade>Monte a sua versão. Arraste para girar e use os controles ao lado.</p><p class="sum" id="sum" data-fade></p><button id="copy" class="cta" data-fade><span>Copiar minha configuração</span></button></div>
+    <form class="cfg" id="cfg" data-fade onsubmit="return false"></form></div>
+
+  <div id="hint"><span>Role para continuar</span><i></i></div>
+  <ol id="rail" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li><li></li></ol>
+ </div>
+</section>
+
+<footer><p class="big">Valkyrie</p>
+  <div class="fr"><p>Projeto conceitual de fã, criado por Samuel Pedroso. Não tem vínculo com a Aston Martin e não vende nada.</p>
+  <p>Modelo 3D <a href="https://sketchfab.com/3d-models/aston-martin-valkyrie-1ffd7998ae1f4b8ba5a74d8a74b598e2">Aston Martin Valkyrie</a> de <a href="https://sketchfab.com/chiwei2333">chiwei</a>, a partir do original da Casacade Models, sob licença <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Peças separadas, texturas comprimidas e pintura refeita para este site.</p>
+  <button data-go="0" class="cta inv"><span>Voltar ao início</span></button></div></footer>
+</main>
+<div id="cur" aria-hidden="true"><span>arraste</span></div>
+<script type="module" src="./js/main.js"></script>
+</body></html>
