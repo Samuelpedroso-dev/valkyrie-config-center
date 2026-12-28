@@ -6,14 +6,14 @@ import { SALT } from './effects.js';
 const NOISE = `float h2(vec2 p){p=fract(p*vec2(127.31,311.77));p+=dot(p,p+34.45);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*vn(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.5;}return s;}`;
-export const SUN = new THREE.Vector3(Math.sin(-2.36), .043, Math.cos(-2.36)).normalize();
+export const SUN = new THREE.Vector3(Math.sin(1.2), .075, Math.cos(1.2)).normalize();
 
 // Céu desenhado uma vez numa textura panorâmica, depois serve de fundo e de luz
 export function bakeSky(renderer) {
   const rt = new THREE.WebGLRenderTarget(4096, 2048, { type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
   const m = new THREE.ShaderMaterial({ uniforms: { sun: { value: SUN } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: NOISE + `varying vec2 u;uniform vec3 sun;
     vec3 sky(vec3 d){float y=max(d.y,0.),c=max(dot(normalize(d.xz),normalize(sun.xz)),-1.)*.5+.5,s=max(dot(d,sun),0.);float n=pow(c,3.);
-      vec3 hz=mix(vec3(.30,.235,.30),vec3(1.25,.50,.20),n);vec3 mid=mix(vec3(.150,.135,.27),vec3(.52,.29,.34),n);vec3 up=vec3(.050,.047,.130);
+      vec3 hz=mix(vec3(1.05,.70,.52),vec3(1.7,.80,.34),n);vec3 mid=mix(vec3(.26,.46,.92),vec3(.55,.50,.66),n);vec3 up=vec3(.045,.135,.46);
       vec3 k=mix(hz,mid,smoothstep(0.,.17,y));k=mix(k,up,smoothstep(.08,.72,y));
       k+=vec3(1.5,.55,.16)*pow(s,14.)*.7+vec3(2.4,1.1,.4)*pow(s,130.)*1.3;
       return k;}
@@ -22,10 +22,10 @@ export function bakeSky(renderer) {
       vec2 q=e.xz/(e.y+.09);vec2 w=q*vec2(.55,.55);w=vec2(dot(w,vec2(.83,.55)),dot(w,vec2(-.55,.83))*2.8);
       float f=fbm(w*.7+fbm(w*.35)*1.3),dn=smoothstep(.46,.8,f)*smoothstep(.02,.11,e.y)*(1.-smoothstep(.55,.95,e.y)*.7);
       float n=pow(max(dot(normalize(d.xz),normalize(sun.xz)),-1.)*.5+.5,2.2);
-      vec3 cl=mix(vec3(.17,.13,.2),vec3(1.9,.72,.34),n*(1.-smoothstep(.0,.6,e.y)*.65));cl*=.55+.9*smoothstep(.75,.45,f);c=mix(c,cl,dn*.82);
+      vec3 cl=mix(vec3(1.45,.92,.72),vec3(1.9,.85,.45),n*(1.-smoothstep(.0,.6,e.y)*.65));cl*=.82+.5*smoothstep(.75,.45,f);c=mix(c,cl,dn*.82);
       c+=vec3(90.,50.,20.)*smoothstep(.99970,.99995,s)*(1.-dn*.6);
       float a=ph*3.;float ridge=.012+.05*fbm(vec2(a*1.7+9.,1.))*fbm(vec2(a*.6+2.,7.))*1.9;float r2=.006+.03*fbm(vec2(a*2.6+31.,3.));
-      vec3 far_=mix(c,mix(vec3(.12,.1,.17),vec3(.62,.27,.18),n),.75);c=mix(c,far_,smoothstep(.0015,-.0015,e.y-ridge));c=mix(c,far_*.62,smoothstep(.0012,-.0012,e.y-r2));
+      vec3 far_=mix(c,mix(vec3(.20,.25,.50),vec3(.62,.32,.26),n),.75);c=mix(c,far_,smoothstep(.0015,-.0015,e.y-ridge));c=mix(c,far_*.62,smoothstep(.0012,-.0012,e.y-r2));
       if(d.y<0.)c*=.55;
       gl_FragColor=vec4(c,1.);}` });
   const s = new THREE.Scene(), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); q.frustumCulled = false; s.add(q); renderer.setRenderTarget(rt); renderer.render(s, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)); renderer.setRenderTarget(null); m.dispose();
@@ -65,7 +65,7 @@ export function buildFloor(reflTex, salt, pile) {
     fragmentShader: `uniform sampler2D t,sT,uPile;uniform sampler2DShadow uSM;uniform mat4 uSMx;uniform vec2 res;uniform float uPh,uSm,uTun,uSalt,uRefl,uLod,uSh,uHeadK,uTime,uEx,uTx;uniform vec3 uLamp,uRail,uSunD;uniform vec4 uStrips[4],uStripC[4];varying vec3 p;` + SALT + LAMPS + `
     float ign(vec2 q){return fract(52.9829189*fract(dot(q,vec2(.06711056,.00583715))));}
     float h2(vec2 q){q=fract(q*vec2(127.31,311.77));q+=dot(q,q+34.45);return fract(q.x*q.y);}
-    float cell(vec2 q){vec2 i=floor(q),f=fract(q);float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),o=vec2(h2(i+g),h2(i+g+17.));float d=length(g+o-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return b-a;}
+    vec4 crust(vec2 q){vec2 i=floor(q),f=fract(q),A=vec2(0.),B=vec2(0.);float a=9.,b=9.,id=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),o=g+vec2(h2(i+g),h2(i+g+17.))*.8+.1-f;float d=length(o);if(d<a){b=a;B=A;a=d;A=o;id=h2(i+g+5.);}else if(d<b){b=d;B=o;}}return vec4(b-a,normalize(A+1e-5)-normalize(B+1e-5),id);}
     // Sombra do carro, cinco leituras filtradas. A borda abre conforme se afasta de quem a projeta
     float sun(vec3 q){float s=1.-texture2D(uPile,q.xz/240.+.5,.6).r;vec4 k=uSMx*vec4(q,1.);if(abs(k.x-.5)>.5||abs(k.y-.5)>.5||k.z>1.)return s;
       float far=clamp((dot(q.xz,-normalize(uL.xz))-.6)*.35,0.,3.),r=(1.6+far*7.)/2048.,a=ign(gl_FragCoord.xy)*6.283,c=0.;
@@ -78,29 +78,30 @@ export function buildFloor(reflTex, salt, pile) {
       vec2 uv=gl_FragCoord.xy/res;uv.x=1.-uv.x;vec3 v=cameraPosition-p;float D=length(v);v/=D;float fr=pow(1.-max(v.y,0.),4.);
       vec2 w=vec2(p.x,p.z+uPh);float wet,lod;vec3 base;vec2 off=vec2(0.);vec3 add=vec3(0.);float sh=0.;if(abs(p.x)<2.1&&abs(p.z)<3.5)sh=texture2D(sT,vec2(p.x/4.2+.5,.5-p.z/7.)).r*uSh;
       if(uSalt>.5){
-        // Três escalas do mesmo ruído. Larga para a cor, média para a borda das placas, fina para o grão
-        vec2 q=p.xz;vec4 a=texture2D(uN,q/97.),b=texture2D(uN,q/15.+.31),f=texture2D(uN,q/1.9);float nr=exp(-D*.05),near=smoothstep(46.,8.,D);
-        float e=D<34.?cell(q*.62+(b.rg-.48)*1.2):.3,ridge=(1.-smoothstep(.01,.07,e))*smoothstep(34.,9.,D)*smoothstep(.36,.6,b.g);
-        float salt=smoothstep(.485,.56,a.r*.5+b.r*.5+(f.r-.48)*.10-.05*smoothstep(9.,2.5,length(q)));salt=max(salt,ridge*.85);
-        vec3 tk=track(q,smoothstep(-46.,-14.,q.y)*(.25+.75*smoothstep(40.,16.,D)));
-        // Normal a partir da altura, em duas escalas, sumindo com a distância
-        vec2 sl=(b.ba*.55+f.ba*.8*near)*salt+vec2(tk.z*.9*near,(tk.y-.4)*tk.x*.35*near);vec3 n=normalize(vec3(-sl.x,1.,-sl.y));
-        float rip=texture2D(uN,q*vec2(.10,.27)+uTime*.011).r+texture2D(uN,q*vec2(.23,.55)-uTime*.009).r-.96;off=vec2(rip*.005,rip*.014)*nr+n.xz*vec2(-.012,.022)*nr;
-        float rough=mix(.10+.10*a.g,.85,salt);rough=mix(rough,.45,tk.x*.7);
-        float S=sun(p);vec3 alb=vec3(.84,.79,.77)*(.62+.42*a.g+.34*f.r)*(1.-tk.x*.28)*(1.-tk.y*.18);
-        vec3 amb=skyL(vec3(-.3,.9,-.3),6.)*vec3(.72,.78,1.24)*1.05*(1.-sh*.75);
-        vec3 lit=alb*(sss(n,v,S)*.42+amb);
-        base=mix(lit*.30,lit,salt);                       // sob a lâmina de água o sal escurece
-        add=uSunC*ggx(n,v,uSunD,max(rough,.16))*schlick(dot(n,v),.03)*S*1.1;
-        add+=skyL(reflect(-v,n),rough*6.)*schlick(dot(n,v),.04)*salt*.42;
-        add+=uSunC*glint(q*62.,v,length(fwidth(q*62.)))*salt*S*.55*near;
-        wet=.92*mix(.60,1.,fr)*(1.-salt*.94)*(1.-tk.x*.45);lod=.35+rough*2.;
+        // Crosta de sal em placas, com a borda erguida, e uma lâmina d'água parada entre elas
+        vec2 q=p.xz;vec4 a=texture2D(uN,q/97.),b=texture2D(uN,q/19.+.31),f=texture2D(uN,q/1.7),g=texture2D(uN,q/.43);float near=smoothstep(26.,4.,D),mid=smoothstep(80.,20.,D);
+        vec2 qq=q*.52+(b.rg-.48)*.7+(f.rg-.48)*.10;vec4 ce=crust(qq);float aa=length(fwidth(qq)),wd=max(.075,aa*1.3)+.05*(f.g-.4);
+        float rg=(1.-smoothstep(0.,wd,ce.x))*mix(.35,1.,smoothstep(.36,.58,b.g))*min(1.,.09/max(aa,.02));
+        float film=1.-smoothstep(.46,.60,a.r*.55+b.r*.45+(f.r-.48)*.05-.10*smoothstep(12.,3.,length(q)));
+        float dry=clamp(max(1.-film,smoothstep(.25,.6,rg+(f.r-.48)*.5)),0.,1.);
+        vec3 tk=track(q,smoothstep(-46.,-14.,q.y)*(.25+.75*smoothstep(40.,16.,D)))*(.35+.65*dry);
+        vec2 sl=ce.yz*rg*(1.-rg)*2.6*mid+(f.ba*.55*mid+g.ba*.8*near)*dry+b.ba*.25*dry;sl+=vec2(tk.z*.8*near,(tk.y-.4)*tk.x*.3*near);
+        vec3 n=normalize(vec3(-sl.x,1.,-sl.y));
+        float rip=texture2D(uN,q*vec2(.31,.37)+uTime*.012).r+texture2D(uN,q*vec2(.53,.61)-uTime*.010).r-.96;off=vec2(rip*.0016,rip*.004)*exp(-D*.05);
+        float rough=mix(.06,.85,dry),S=sun(p);
+        vec3 alb=vec3(.93,.92,.91)*(.80+.16*ce.w+.22*(g.r-.48)*near+.30*(f.r-.48))*(1.-tk.x*.22)*(1.-tk.y*.14);
+        vec3 amb=skyL(vec3(-.3,.9,-.3),6.)*(1.-sh*.8)*1.15;
+        vec3 lit=alb*(sss(n,v,S)*.62+amb);
+        base=mix(lit*.42*vec3(.80,.93,1.),lit,dry);
+        add=uSunC*ggx(n,v,uSunD,max(rough,.12))*schlick(dot(n,v),.03)*S;
+        add+=uSunC*glint(q*58.,v,length(fwidth(q*58.)))*dry*S*.5*near;
+        wet=.95*mix(.42,1.,fr)*(1.-dry*.97);lod=.15+rough*2.;
       } else {
         vec4 A=texture2D(uN,w*vec2(.069,.0525)),B=texture2D(uN,vec2(w.x*.1125,w.y*.0038));vec4 F=texture2D(uN,w*.62);vec3 tk=track(p.xz,.8*uTun);
-        float n=mix(A.r,B.r,uSm)+(F.r-.48)*.10*(1.-uSm);float pud=smoothstep(.40,.58,n)*(1.-tk.x*.55);
+        float n=mix(A.r,B.r,uSm)+(F.r-.48)*.10*(1.-uSm);float pud=smoothstep(.30,.66,n)*(1.-tk.x*.55);
         float fine=mix(F.r+(F.g-.48)*.8,texture2D(uN,vec2(w.x*3.2,w.y*.05)).r,max(uSm,smoothstep(8.,20.,D)));fine=clamp((fine-.48)*2.2+.5,0.,1.);
         vec2 sl=(A.ba*.3+F.ba)*(1.-uSm)*(1.-pud*.85)*smoothstep(26.,5.,D);off=vec2(-sl.x*.010,(fine-.5)*.012*(1.-pud*.8)+sl.y*.022);
-        wet=mix(.32,.95,pud)*mix(.35,1.,fr);lod=mix(3.6,.9,pud);
+        wet=mix(.5,.95,pud)*mix(.35,1.,fr);lod=mix(2.6,.7,pud);
         vec3 pc=vec3(0.);for(int i=0;i<4;i++){vec2 q=max(abs(p.xz-uStrips[i].xy)-uStrips[i].zw,0.);pc+=uStripC[i].rgb*uStripC[i].a*exp(-dot(q,q)*.24)*min(1.,uStrips[i].z*uStrips[i].w*.7);}
         base=vec3(.017,.018,.02)*(.75+fine*.35)*(1.-pud*.55)*pc*(1.+sl.x*.6);
         if(uTun>0.){vec3 lp=lamps(vec3(p.x,.0,p.z));vec3 asp=vec3(.055,.054,.056)*(.55+fine*.8)*(1.-pud*.5);

@@ -69,7 +69,7 @@ export function createPost(renderer, weak) {
       c=aces(c*1.55);
       // sombras no violeta, altas luzes no âmbar, contraste suave e cor viva sem mexer no que já é saturado
       float y=dot(c,vec3(.3,.6,.1)),lo=(1.-y)*(1.-y),hi=smoothstep(.25,.95,y);
-      c+=vec3(.0022,-.0006,.0062)*lo*smoothstep(0.,.02,y)+vec3(.020,.004,-.026)*hi*(1.-hi*.45);
+      c+=vec3(.0012,-.0002,.0040)*lo*smoothstep(0.,.02,y)+vec3(.010,.002,-.012)*hi*(1.-hi*.45);
       c=mix(c,c*c*(3.-2.*c),.10);float hiC=max(c.r,max(c.g,c.b)),loC=min(c.r,min(c.g,c.b)),st=(hiC-loC)/(hiC+.001);c=max(mix(vec3(dot(c,vec3(.25,.65,.1))),c,1.+.16*(1.-st)),0.);
       c=mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(.41666))-.055,step(.0031308,c));
       float ft=floor(uT*24.);float g=h(gl_FragCoord.xy+ft*vec2(131.,71.))+h(gl_FragCoord.xy+ft*vec2(57.,193.)+9.)-1.;c+=g*grain*(1.-.55*y);

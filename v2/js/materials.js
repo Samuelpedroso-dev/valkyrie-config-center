@@ -15,7 +15,7 @@ export const U = {
   uHead: { value: 0 }, uTail: { value: 0 }, uHeat: { value: 0 },
   uGlass: { value: .62 },
   uStripH: { value: 4.2 },
-  uStrips: { value: [new THREE.Vector4(-1.5, 0, .42, 3.4), new THREE.Vector4(1.5, 0, .42, 3.4), new THREE.Vector4(0, 0, .12, 3.8), new THREE.Vector4(0, 5.2, 2.2, .35)] },
+  uStrips: { value: [new THREE.Vector4(-1.5, 0, .2, 3.4), new THREE.Vector4(1.5, 0, .2, 3.4), new THREE.Vector4(0, 0, .12, 3.8), new THREE.Vector4(0, 5.2, 2.2, .35)] },
   uStripC: { value: [new THREE.Vector4(1, 1, 1, 0), new THREE.Vector4(1, 1, 1, 0), new THREE.Vector4(1, 1, 1, 0), new THREE.Vector4(1, 1, 1, 0)] },
   uSide: { value: new THREE.Vector4(1.9, .32, 4.4, 0) }, // altura, meia altura, meio comprimento, força
   uDust: { value: 0 }, uNoise: { value: null },
@@ -81,7 +81,7 @@ vec3 pc=mix(uPaintA,uPaintB,kS), ac=mix(uAccA,uAccB,kS);
 diffuseColor.rgb=mix(mix(mix(tb,carb,mC),pc,mP),ac,mA);
 // Sal fino pousa nas faces viradas para cima e sobe pela parte baixa da lataria
 vec4 dn=texture2D(uNoise,vCP.xz*.42+vCP.y*.21),dg=texture2D(uNoise,vCP.zy*1.9+vCP.x);
-dS=uDust*clamp(smoothstep(.47,.66,dn.r*.7+dg.r*.3+.03)*smoothstep(.55,.98,vON.y)*.13+smoothstep(.40,.08,vCP.y+(dg.r-.48)*.6)*.5,0.,.8);
+dS=uDust*clamp(smoothstep(.47,.66,dn.r*.7+dg.r*.3+.03)*smoothstep(.55,.98,vON.y)*.13+smoothstep(.40,.08,vCP.y+(dg.r-.48)*.6)*.14,0.,.8);
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.58,.56),dS);
 weaveN=mC*wf*(tw>.5?vec3(0.,along,0.):vec3(along,0.,0.))*.42;
 ` : ''}
@@ -100,12 +100,12 @@ roughnessFactor=mix(roughnessFactor,.85,dS);metalnessFactor*=1.-dS;
 const NORM = kind => `#include <normal_fragment_maps>
 ${kind === 'paint' ? `
 { vec3 cell=floor(vCP*620.); float ff=mP*(1.-smoothstep(.25,1.1,length(fwidth(vCP*620.))))*mix(uPropA.x,uPropB.x,kS);
-  vec3 fl=vec3(h13(cell),h13(cell+7.1),h13(cell+3.7))-.5; normal=normalize(normal+fl*ff*.5+weaveN); }` : ''}`;
+  vec3 fl=vec3(h13(cell),h13(cell+7.1),h13(cell+3.7))-.5; normal=normalize(normal+fl*ff*.2+weaveN); }` : ''}`;
 
 const LIGHTPHYS = kind => `#include <lights_physical_fragment>
 ${kind === 'paint' ? `
 #ifdef USE_CLEARCOAT
-material.clearcoat*=clamp(max(mP,mA)*mix(uPropA.z,uPropB.z,kS)+mC*.55,0.,1.)*(1.-dS*.85);
+material.clearcoat*=mix(1.,.55,mC)*clamp(max(mP,mA)*mix(uPropA.z,uPropB.z,kS)+mC*.55,0.,1.)*(1.-dS*.85);
 #endif` : ''}`;
 
 const MAPS = `#include <lights_fragment_maps>
@@ -120,8 +120,8 @@ const EMIS = kind => `#include <emissivemap_fragment>
 ${kind === 'paint' ? `
 totalEmissiveRadiance+=(uPaintB*2.+.25)*exp(-abs(eS)*42.)*uSweepOn*max(mP,mA*.6);
 totalEmissiveRadiance+=mix(vec3(1.1,.10,.01),vec3(2.6,.75,.12),smoothstep(-1.1,-1.75,vCP.z)*uHeat)*uHeat*uHeat*mCu*(.75+.25*sin(vCP.z*9.+uTime*3.));` : ''}
-${kind === 'front' ? 'totalEmissiveRadiance+=vec3(1.,.97,.92)*uHead*7.*step(1.,vCP.z)*smoothstep(.5,.85,dot(tb,vec3(.333)));' : ''}
-${kind === 'rear' ? 'totalEmissiveRadiance*=uTail*step(vCP.z,-1.);' : ''}
+${kind === 'front' ? 'float pd=length(vec3(abs(vCP.x),vCP.y,vCP.z)-vec3(.815,.565,1.80));totalEmissiveRadiance=vec3(1.,.96,.90)*uHead*(26.*exp(-pow(pd/.024,4.))+tb*2.2*exp(-pd*16.))*step(1.,vCP.z);' : ''}
+${kind === 'rear' ? 'totalEmissiveRadiance=vec3(1.,.0,.02)*.36*smoothstep(.12,.7,max(totalEmissiveRadiance.r,totalEmissiveRadiance.g))*uTail*step(vCP.z,-1.);' : ''}
 ${kind === 'screen' ? 'totalEmissiveRadiance*=1.6;' : ''}`;
 
 export function inject(m, kind = 'plain') {

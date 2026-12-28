@@ -37,14 +37,14 @@ float ggx(vec3 n,vec3 v,vec3 l,float r){vec3 h=normalize(v+l);float a=r*r,a2=a*a
 float schlick(float c,float f0){return f0+(1.-f0)*pow(1.-clamp(c,0.,1.),5.);}
 // A luz entra no sal, anda por dentro e sai adiante, por isso passa do limite e fica rosada
 vec3 sss(vec3 n,vec3 v,float s){float d=dot(n,uL),w=clamp((d+.45)/1.45,0.,1.);vec3 c=uSunC*w*w*mix(.03,1.,s);
-  float edge=smoothstep(-.45,.0,d)*smoothstep(.38,.02,d);c+=uSunC*vec3(1.,.36,.34)*edge*.17*mix(.0,1.,s);
+  float edge=smoothstep(-.45,.0,d)*smoothstep(.38,.02,d);c+=uSunC*vec3(1.,.42,.36)*edge*.14*mix(.0,1.,s);
   float back=pow(max(dot(-v,uL),0.),5.)*pow(1.-max(dot(n,v),0.),2.);return c+uSunC*vec3(1.,.62,.46)*back*.9;}
 // Cristais que acendem e apagam conforme o ângulo da câmera
 float glint(vec2 p,vec3 v,float d){vec2 i=floor(p),f=fract(p)-.5;vec3 h=fract(sin(vec3(dot(i,vec2(127.1,311.7)),dot(i,vec2(269.5,183.3)),dot(i,vec2(419.2,371.9))))*43758.5453);
   float a=fract(h.x+dot(v,(h-.5)*46.));return smoothstep(.965,1.,a)*smoothstep(.34,.05,length(f-(h.yz-.5)*.4))*(1.-smoothstep(.3,1.1,d));}
 `;
 
-export function saltUniforms(noise, sky, L) { return { uN: { value: noise }, uSky: { value: sky }, uL: { value: L }, uSunC: { value: new THREE.Color(5.2, 2.35, 1.05) } }; }
+export function saltUniforms(noise, sky, L) { return { uN: { value: noise }, uSky: { value: sky }, uL: { value: L }, uSunC: { value: new THREE.Color(6.0, 3.9, 2.1) } }; }
 
 /* Montes de sal alinhados, como na colheita do salar. Deixam livre o lado por onde a câmera anda */
 export function buildPiles(renderer, u0, weak) {

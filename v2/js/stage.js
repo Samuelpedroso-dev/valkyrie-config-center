@@ -42,9 +42,14 @@ export async function createStage(canvas, titles, onProgress) {
   /* Luz de ambiente: estúdio desenhado em código e céu do amanhecer */
   const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene();
   es.add(new THREE.Mesh(new THREE.SphereGeometry(20, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec3 p;void main(){vec3 d=normalize(p);float y=d.y;vec3 c=mix(vec3(.30,.32,.36),vec3(.80,.84,.92),smoothstep(-.05,.6,y));c=mix(c,vec3(.03,.032,.036),smoothstep(.03,-.16,y));c*=mix(1.,.25,smoothstep(.5,.0,abs(y-.2))*smoothstep(.2,.9,abs(d.z)));c+=vec3(1.4)*smoothstep(.965,.99,y);gl_FragColor=vec4(c,1.);}` })));
-  const envStudio = pm.fromScene(es, 0, .1, 50).texture, sky = bakeSky(renderer), envDawn = pm.fromEquirectangular(sky).texture; scene.environment = envStudio;
-  const noise = bakeNoise(renderer), sunL = SUN.clone().multiplyScalar(20).setY(4).normalize(), salt = saltUniforms(noise, softSky(renderer, sky), sunL); U.uNoise.value = noise;
+    fragmentShader: `varying vec3 p;float bx(float d,float s){return smoothstep(s,-s,d);}void main(){vec3 d=normalize(p);float y=d.y;
+      vec3 c=mix(vec3(.07,.075,.09),vec3(.19,.20,.23),smoothstep(-.05,.7,y));c=mix(c,vec3(.03,.031,.034),smoothstep(.02,-.14,y));
+      if(y>.02){vec2 h=d.xz/y;c+=vec3(2.6,2.55,2.5)*bx(abs(h.x)-.26,.06)*bx(abs(h.y)-1.5,.25);}
+      if(abs(d.x)>.1){vec2 h=d.zy/abs(d.x);c+=(d.x>0.?vec3(1.9,1.95,2.1):vec3(1.5,1.6,1.9))*bx(abs(h.y-.62)-.20,.10)*bx(abs(h.x)-1.1,.3);}
+      if(abs(d.z)>.1){vec2 h=d.xy/abs(d.z);c+=vec3(1.1)*bx(abs(h.y-.55)-.14,.08)*bx(abs(h.x)-.7,.2);}
+      gl_FragColor=vec4(c,1.);}` })));
+  const envStudio = pm.fromScene(es, .012, .1, 50).texture, sky = bakeSky(renderer), envDawn = pm.fromEquirectangular(sky).texture; scene.environment = envStudio;
+  const noise = bakeNoise(renderer), sunL = SUN.clone().multiplyScalar(20).setY(6).normalize(), salt = saltUniforms(noise, softSky(renderer, sky), sunL); U.uNoise.value = noise;
   const key = new THREE.DirectionalLight('#ffffff', 0); scene.add(key);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -4.4, right: 4.4, top: 3.4, bottom: -3.4, near: .5, far: 34 }); key.shadow.normalBias = .012; key.shadow.bias = -.0004; key.shadow.radius = 1.6;
 
@@ -72,8 +77,8 @@ export async function createStage(canvas, titles, onProgress) {
   const spray = buildSpray(weak ? 260 : 620, rear.map(w => [w.x, .07, w.g.position.z - .24])); car.add(spray.mesh);
   const flow = buildFlow(height, weak); car.add(flow.mesh);
   const fixtures = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: '#fff' })); scene.add(m); return m; });
-  const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); for (let i = 0; i <= 24; i++) { const r = i / 24; g.addColorStop(r, `rgba(255,255,255,${(Math.exp(-r * 13) * .85 + Math.pow(1 - r, 4) * .07).toFixed(4)})`); }  x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
-  const glows = [[.72, .58, 1.86, '#f4f1ea', 1.1, 'head'], [-.72, .58, 1.86, '#f4f1ea', 1.1, 'head'], [.62, .68, -2.16, '#ff1408', .8, 'tail'], [-.62, .68, -2.16, '#ff1408', .8, 'tail']].map(([x, y, z, c, s, k]) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })); sp.material.color.multiplyScalar(k === 'head' ? 6 : 3); sp.position.set(x, y, z); sp.userData = { s, k, z }; sp.renderOrder = 9; car.add(sp); return sp; });
+  const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); for (let i = 0; i <= 24; i++) { const r = i / 24; g.addColorStop(r, `rgba(255,255,255,${(Math.exp(-r * 26) * .9 + Math.pow(1 - r, 5) * .035).toFixed(4)})`); }  x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+  const glows = [[.815, .565, 1.82, '#fff6ea', .7, 'head'], [-.815, .565, 1.82, '#fff6ea', .7, 'head']].map(([x, y, z, c, s, k]) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, opacity: 0 })); sp.material.color.multiplyScalar(k === 'head' ? 6 : 3); sp.position.set(x, y, z); sp.userData = { s, k, z }; sp.renderOrder = 9; car.add(sp); return sp; });
   const post = createPost(renderer, weak);
 
   const size = { w: 1, h: 1, rw: 1, rh: 1 };
@@ -87,12 +92,12 @@ export async function createStage(canvas, titles, onProgress) {
     const asp = size.w / size.h, n = narrowOf();
     for (const it of T3.items) { const K = n > .5 && it.camN || it.cam, d = camDist(K), T = Math.tan(fovOf(K) * D / 2), y = (K.yaw + (it.turn || 0) * (1 - n)) * D, back = it.back, full = 2 * (d + back) * T * asp * lerp(it.frac, it.camN ? .78 : .92, n); it.m.scale.set(full, full * lerp(1, it.tall || 1, 1), 1); it.m.position.set(K.tx - Math.sin(y) * back + Math.cos(y) * (it.dx || 0) * full, it.y || 0, K.tz - Math.cos(y) * back - Math.sin(y) * (it.dx || 0) * full); it.m.rotation.y = y; }
   }
-  const low = weak ? .62 : .74; let shSig = '', still = false; const VP = new THREE.Matrix4(), lastVP = new THREE.Matrix4(), lastP = new THREE.Vector3(1e3, 0, 0), lastD = new THREE.Vector3();
+  const low = weak ? .7 : .8; let shSig = '', still = false; const VP = new THREE.Matrix4(), lastVP = new THREE.Matrix4(), lastP = new THREE.Vector3(1e3, 0, 0), lastD = new THREE.Vector3();
   let phase = 0, roll = 0, t = 0, fno = 0, avg = .02, since = 0, trial = null, hold = 0;
   const qO = new THREE.Quaternion(), qI = new THREE.Quaternion(), tgt = new THREE.Vector3(), v = new THREE.Vector3(), M = new THREE.Matrix4().makeScale(1, -1, 1), Fx = new THREE.Matrix4().makeScale(-1, 1, 1);
   function apply(dt) {
     t += dt; U.uTime.value = t; phase += dt * S.speed * 46; roll += dt * (S.spin * 6 + S.speed * 60); const ph = phase % 600; U.uPhase.value = ph; U.uTunnel.value = S.tun * 7.5;
-    const dawn = S.dawn > .5; scene.background = dawn ? sky : null; scene.environment = dawn ? envDawn : envStudio; scene.environmentIntensity = S.env; if (dawn) { key.position.copy(SUN).multiplyScalar(20).setY(4); key.color.set('#ff9a55'); } else { key.position.set(-4, 6, 3); key.color.set('#ffffff'); } key.intensity = S.key;
+    const dawn = S.dawn > .5; scene.background = dawn ? sky : null; scene.environment = dawn ? envDawn : envStudio; scene.environmentIntensity = S.env; if (dawn) { key.position.copy(SUN).multiplyScalar(20).setY(6); key.color.set('#ffc896'); } else { key.position.set(-4, 6, 3); key.color.set('#ffffff'); } key.intensity = S.key;
     ['l0', 'l1', 'l2', 'l3'].forEach((k, i) => { U.uStripC.value[i].w = S[k]; const f = fixtures[i], q = U.uStrips.value[i]; if (i < 3) q.y = S.lz; f.visible = S.fix * S[k] > .05; f.position.set(q.x, U.uStripH.value + .03, q.y); f.scale.set(q.z * 2, .05, q.w * 2); f.material.color.setScalar(S[k] * 1.6 * S.fix); });
     U.uStrips.value[0].x = -1.5 + S.lx; U.uStrips.value[1].x = 1.5 + S.lx; U.uStrips.value[2].x = S.lx; U.uSide.value.w = S.side; U.uSide.value.x = S.sideY;
     const head = Math.max(S.head, user.head); U.uHead.value = head; U.uTail.value = .12 + Math.max(S.tail, user.head) * 4.5; U.uGlass.value = S.glass; U.uHeat.value = S.heat;
@@ -114,8 +119,8 @@ export async function createStage(canvas, titles, onProgress) {
     // sombra só redesenha quando algo que a projeta mudou
     const sig = [dawn, S.ex, S.up, S.exWheel, S.steer, Math.max(S.doorA, user.doors), Math.max(S.doorB, user.doors)].map(x => +(+x).toFixed(3)).join(); if (sig !== shSig) { shSig = sig; renderer.shadowMap.needsUpdate = true; } key.shadow.intensity = dawn ? 1 : .75;
     if (key.shadow.map) { f.uSM.value = key.shadow.map.depthTexture; f.uSMx.value.copy(key.shadow.matrix); }
-    piles.mesh.visible = dawn; U.uDust.value = dawn ? 1 : 0;
-    const bk = head * (1 - ss(.02, .2, S.ex)) * (dawn ? .05 : S.tun > .3 ? .17 : .16); beams.g.visible = bk > .01; beams.u.k.value = bk; beams.u.uT.value = t; beams.u.uV.value = S.speed;
+    piles.mesh.visible = dawn; U.uDust.value = dawn ? .3 : 0;
+    const bk = head * (1 - ss(.02, .2, S.ex)) * (dawn || S.tun < .3 ? 0 : .07); beams.g.visible = bk > .01; beams.u.k.value = bk; beams.u.uT.value = t; beams.u.uV.value = S.speed;
     const sk = S.tun * ss(.04, .5, S.speed) * (1 - S.exit * .5); spray.mesh.visible = sk > .01; spray.u.k.value = sk; spray.u.uT.value = t % 900; spray.u.uPh.value = ph; spray.u.px.value = size.rh / Math.tan(camera.fov * D / 2) * .5;
     // desfoque de movimento, matriz do quadro anterior. No túnel quem anda é a estrada
     const fx = post.fx; VP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); fx.iVP.copy(VP).invert(); fx.iP.copy(camera.projectionMatrixInverse); fx.pr.value = 1 / Math.tan(camera.fov * D / 2) * .5;
@@ -124,8 +129,8 @@ export async function createStage(canvas, titles, onProgress) {
     // raios de sol
     v.copy(SUN).multiplyScalar(300).add(camera.position).project(camera); const vis = dawn && v.z < 1 ? ss(1.35, .8, Math.max(Math.abs(v.x), Math.abs(v.y))) : 0; fx.sun.set(v.x * .5 + .5, v.y * .5 + .5); fx.rk.value = vis * .26; fx.aoK.value = 1;
     T3.items.forEach((it, i) => { const on = Math.round(S.title) === i ? S.tk : 0; it.m.visible = on > .02; if (on) { it.m.material.uniforms.k.value = on; it.m.material.uniforms.sw.value = 0; it.m.material.uniforms.c.value.set(it.color || '#ece6dc').multiplyScalar(it.gain || 1.15); } });
-    for (const g of glows) { const on = g.userData.k === 'head' ? head : Math.max(S.tail, user.head); v.setFromMatrixPosition(g.matrixWorld).sub(camera.position); const fc = Math.sign(g.userData.z) * -v.z / v.length(); g.visible = on > .01 && S.ex < .1; g.material.opacity = on * ss(-.15, .75, fc) * .9; g.scale.setScalar(g.userData.s * (.45 + .6 * ss(0, 1, fc))); }
-    const p = post.u; p.focus.value = Math.max(.2, d + S.fz); p.ap.value = S.ap * (weak ? .9 : 1); p.bloom.value = S.bloom; p.streak.value = S.streak; p.sTint.value.set(dawn ? '#ffb27a' : S.tun > .3 ? '#ffc9a0' : '#cfdcff'); p.warm.value = S.warm; p.sat.value = S.sat; p.expo.value = S.expo; p.fade.value = S.fade; p.white.value = S.white; p.rad.value = 0; p.grain.value = .042; p.sharp.value = dpr < 1 ? .55 : .25;
+    for (const g of glows) { const on = g.userData.k === 'head' ? head : Math.max(S.tail, user.head); v.setFromMatrixPosition(g.matrixWorld).sub(camera.position); const fd = v.length(), fc = Math.sign(g.userData.z) * -v.z / fd; g.visible = on > .01 && S.ex < .1; g.material.opacity = on * ss(.25, .8, fc) * lerp(.10, .7, ss(1.5, 8, fd)); g.scale.setScalar(g.userData.s * lerp(.5, 1.3, ss(2, 12, fd))); }
+    const p = post.u; p.focus.value = Math.max(.2, d + S.fz); p.ap.value = S.ap * (weak ? .9 : 1); p.bloom.value = S.bloom; p.streak.value = S.streak; p.sTint.value.set(dawn ? '#ffb27a' : S.tun > .3 ? '#ffc9a0' : '#cfdcff'); p.warm.value = S.warm; p.sat.value = S.sat; p.expo.value = S.expo; p.fade.value = S.fade; p.white.value = S.white; p.rad.value = 0; p.grain.value = .02; p.sharp.value = dpr < 1 ? .55 : .25;
   }
   function draw() {
     renderer.info.reset(); fno++;

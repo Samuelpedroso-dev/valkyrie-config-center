@@ -58,7 +58,7 @@ Feito com three.js, GSAP e Lenis, em JavaScript puro e sem etapa de build.
 7. **Reflexo planar.** O salar reflete a cena por uma câmera espelhada, com placas de sal que não refletem.
 8. **Dispersão de luz.** O sol atravessa os montes de sal, acende a crista e faz os cristais piscarem.
 9. **Partículas.** As rodas de trás levantam água no túnel e o ar do salar carrega poeira de sal.
-10. **Luz volumétrica.** Fachos nos faróis e raios de sol que somem quando algo passa na frente.
+10. **Luz volumétrica.** Fachos nos faróis no túnel e raios de sol que somem quando algo passa na frente.
 11. **Desfoque de movimento.** Por pixel, a partir da profundidade, com o carro sempre nítido. A lente abre com a velocidade.
 12. **Correção de cor.** Curva ACES, sombras no violeta, altas luzes no âmbar, brilho, vinheta e grão.
 
