@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>765LT, o filme</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Um curta de 30 segundos com o McLaren 765LT, renderizado raio a raio e montado com sons reais. Projeto de Samuel Pedroso.">
+<meta name="theme-color" content="#080706">
+<meta property="og:title" content="765LT, o filme">
+<meta property="og:description" content="Um curta de 30 segundos renderizado raio a raio, montado com sons reais.">
+<meta property="og:image" content="https://samuelpedroso-dev.github.io/valkyrie-config-center/v3/midia/capa.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 fill=%27%23080706%27/%3E%3Cpath d=%27M4 9h24l-9 16h-7l6-10H4z%27 fill=%27%23ff5a14%27/%3E%3C/svg%3E">
+<link rel="preload" href="../assets/anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./css/site.css?b=1">
+<script type="importmap">{"imports":{"gsap":"./js/lib/gsap/index.js","gsap/ScrollTrigger":"./js/lib/gsap/ScrollTrigger.js","lenis":"./js/lib/lenis.js"}}</script>
+</head>
+<body data-midia="./midia/">
+<a class="pular" href="#corte">Pular para o conteúdo</a>
+
+<header id="sala">
+  <video id="fundo" muted loop playsinline autoplay preload="auto" poster="./midia/capa.jpg" aria-hidden="true" tabindex="-1"><source src="./midia/abertura.mp4" type="video/mp4"></video>
+  <div class="sala-pe">
+    <h1><span class="nome">765LT</span><span class="sub">Um filme de 30 segundos sobre luz, tinta e barulho.</span></h1>
+    <button id="assistir" class="assistir" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Assistir com som</span></button>
+  </div>
+</header>
+
+<main>
+<section id="corte" aria-labelledby="t-corte">
+  <div class="texto">
+    <h2 id="t-corte">A ilha de edição</h2>
+    <p>Dezenove planos em 28 segundos. Os cortes caem no compasso de 120 batidas por minuto. Passe por cima para ver cada quadro e clique para assistir a partir dali.</p>
+  </div>
+  <div id="monitor"><video id="previa" muted playsinline preload="metadata" poster="./midia/capa.jpg" aria-hidden="true" tabindex="-1"></video><p id="plano" aria-live="off"><b>Abertura</b><span>00:00:00</span></p></div>
+  <div id="trilho" role="slider" tabindex="0" aria-label="Linha do tempo do filme" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0"><div id="clipes"></div><canvas id="onda" aria-hidden="true"></canvas><i id="agulha" aria-hidden="true"></i></div>
+</section>
+
+<section id="passeio" aria-label="Passeio pelo carro">
+  <div class="preso">
+    <canvas id="quadro" role="img" aria-label="Travelling lento em volta do McLaren 765LT num estúdio escuro"></canvas>
+    <div class="falas">
+      <div class="fala" data-a="0" data-b=".085"><h2>Chegue perto</h2><p>Role devagar. A câmera acompanha.</p></div>
+      <div class="fala dir" data-a=".12" data-b=".22"><h2>Farol</h2><p>A cavidade em volta da luz também é entrada de ar.</p></div>
+      <div class="fala" data-a=".29" data-b=".39"><h2>Roda</h2><p>Raios finos, disco perfurado e a pinça na cor do carro.</p></div>
+      <div class="fala dir" data-a=".45" data-b=".56"><h2>Tinta</h2><p>Base metálica, flocos virados cada um para um lado e verniz por cima. A luz entra, bate e volta.</p></div>
+      <div class="fala" data-a=".62" data-b=".72"><h2>Carbono</h2><p>Sarja calculada fio a fio, com relevo, sob uma camada de verniz.</p></div>
+      <div class="fala dir" data-a=".78" data-b=".88"><h2>Escape</h2><p>Quatro saídas de titânio, lado a lado, bem no alto.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="numeros" aria-label="Números do carro">
+  <p class="n"><b>765</b><span>cavalos</span></p>
+  <p class="n"><b>800</b><span>newton metro</span></p>
+  <p class="n"><b>2,8</b><span>segundos até 100 km/h</span></p>
+  <p class="n"><b>330</b><span>km/h de máxima</span></p>
+</section>
+
+<section id="giro" aria-labelledby="t-giro">
+  <div class="palco"><canvas id="volta" tabindex="0" role="slider" aria-label="Girar o carro" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0"></canvas></div>
+  <div class="giro-pe">
+    <div><h2 id="t-giro">Gire o carro</h2><p>Arraste para os lados. São 72 fotos por cor, todas com reflexo de verdade.</p></div>
+    <fieldset id="cores"><legend>Cor da pintura</legend>
+      <label style="--c:#e8480c"><input type="radio" name="cor" value="papaia" checked><i></i><span>Papaia</span></label>
+      <label style="--c:#45484d"><input type="radio" name="cor" value="grafite"><i></i><span>Grafite</span></label>
+      <label style="--c:#0f4fb8"><input type="radio" name="cor" value="azul"><i></i><span>Azul</span></label>
+      <label style="--c:#c9cbcd"><input type="radio" name="cor" value="prata"><i></i><span>Prata</span></label>
+    </fieldset>
+  </div>
+</section>
+
+<section id="cor" aria-labelledby="t-cor">
+  <div class="texto">
+    <h2 id="t-cor">Antes e depois da cor</h2>
+    <p>À esquerda, o quadro como saiu do render. À direita, com lente, contraste e grão de filme.</p>
+  </div>
+  <div id="par"><img id="depois" alt="Quadro final com correção de cor" decoding="async"><img id="antes" alt="Mesmo quadro sem correção de cor" decoding="async"><input id="cortina" type="range" min="0" max="100" value="50" aria-label="Comparar antes e depois"><i id="fio" aria-hidden="true"></i></div>
+  <div id="pares" role="group" aria-label="Escolher quadro"></div>
+</section>
+</main>
+
+<footer id="creditos">
+  <h2>Créditos</h2>
+  <dl>
+    <div><dt>Direção, montagem e código</dt><dd><a href="https://linkedin.com/in/samuelpedroso">Samuel Pedroso</a></dd></div>
+    <div><dt>Modelo 3D do carro</dt><dd><a href="https://sketchfab.com/3d-models/mclaren-765lt-3ec7192e747a4cad9e82c1681aef6112">Zain Jafar</a>, CC BY 4.0, com materiais refeitos</dd></div>
+    <div><dt>Render</dt><dd>Blender Cycles, com até 96 amostras por ponto em cada quadro do filme</dd></div>
+    <div><dt>Som</dt><dd>Gravações reais em domínio público do <a href="https://freesound.org">Freesound</a></dd></div>
+    <div><dt>Céu</dt><dd><a href="https://polyhaven.com/a/belfast_sunset_puresky">Poly Haven</a>, CC0</dd></div>
+    <div><dt>Versões anteriores</dt><dd><a href="../v2/">v2, o filme de rolagem</a> e <a href="../v1/">v1, o configurador</a></dd></div>
+    <div><dt>Código aberto</dt><dd><a href="https://github.com/Samuelpedroso-dev/valkyrie-config-center">Repositório no GitHub</a></dd></div>
+  </dl>
+  <p class="aviso">Projeto de fã, sem vínculo com a McLaren. Os números do carro são os divulgados pela fabricante.</p>
+</footer>
+
+<dialog id="cinema" aria-label="Filme 765LT">
+  <video id="filme" playsinline preload="none" poster="./midia/capa.jpg"></video>
+  <div id="fim"><button type="button" data-a="rever">Ver de novo</button><button type="button" data-a="fechar">Chegar perto do carro</button></div>
+  <div id="mesa">
+    <button type="button" data-a="tocar" aria-label="Pausar"><svg viewBox="0 0 24 24"><path class="i-play" d="M7 4.5v15l12-7.5z"/><path class="i-pause" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg></button>
+    <div id="barra" role="slider" tabindex="0" aria-label="Posição no filme" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0"></div>
+    <span id="tempo">0:00</span>
+    <button type="button" data-a="som" aria-label="Tirar o som"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path class="i-som" d="M15 8.5a5 5 0 0 1 0 7M17.6 6a8.6 8.6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+    <button type="button" data-a="cheia" aria-label="Tela cheia"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+    <button type="button" data-a="fechar" aria-label="Fechar o filme"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+  </div>
+</dialog>
+<noscript><p style="padding:2rem">O filme também abre direto em <a href="./midia/filme.mp4">vídeo</a>.</p></noscript>
+<script type="module" src="./js/main.js?b=1"></script>
+</body>
+</html>
